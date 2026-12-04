@@ -53,7 +53,7 @@ async def test_single_download_complete():
     assert notifier.captured == [
         ("下载完成", "晴天 - 周杰伦\nFLAC · 32.5 MB\n本地：74 首")
     ]
-    assert notifier.library.invalidated == 1
+    assert notifier.library.invalidated == 0
 
 
 @pytest.mark.asyncio

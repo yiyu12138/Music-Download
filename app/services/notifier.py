@@ -255,12 +255,13 @@ class Notifier:
         return out
 
     # ---------- 业务模板 ----------
-    async def _local_count(self) -> int:
+    async def _local_count(self, *, refresh: bool = False) -> int:
         if not self.library:
             return 0
         try:
-            # 汇总前强制刷新，刚下载完的歌曲才能算进本地总数
-            self.library.invalidate()
+            if refresh:
+                # 汇总前强制刷新，刚下载完的歌曲才能算进本地总数
+                self.library.invalidate()
             return await self.library.count_library()
         except Exception:
             return 0
@@ -356,7 +357,7 @@ class Notifier:
                 lines.append(f"…另有 {len(problems) - 8} 首未完成")
         if still_running:
             lines.append(f"（仍有 {still_running} 首在下载中）")
-        local = await self._local_count()
+        local = await self._local_count(refresh=True)
         if local > 0:
             lines.append(f"本地：{local} 首")
         prefix = f"{platform_name}｜" if dual_platform and platform_name else ""
