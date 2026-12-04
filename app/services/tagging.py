@@ -55,6 +55,18 @@ def _get_artist(song_info: dict) -> str:
     return ", ".join(names)
 
 
+def _text(song_info: dict, key: str) -> str:
+    value = str(song_info.get(key) or "").strip()
+    return "" if value.lower() in ("none", "null", "nan") else value
+
+
+def _number(song_info: dict, key: str) -> int:
+    try:
+        return int(song_info.get(key) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _get_lyrics(song_info: dict) -> str:
     """按类型合并歌词：优先逐字(qrc)，其次普通(lyric)，翻译附加到末尾"""
     parts = []
@@ -71,17 +83,50 @@ def _get_lyrics(song_info: dict) -> str:
 
 
 def _write_id3(audio, song_info: dict, cover: bytes | None) -> None:
-    """写入 ID3 标签 (mp3)"""
-    audio.add(id3.TIT2(encoding=3, text=[song_info.get("name", "")]))
+    """写入 ID3 标签 (mp3)，可重复执行不产生重复帧"""
+    title = _text(song_info, "name")
     artist = _get_artist(song_info)
+    album = _text(song_info, "album")
+    album_artist = _text(song_info, "album_artist")
+    track = _number(song_info, "track")
+    track_total = _number(song_info, "track_total")
+    disc = _number(song_info, "disc_no")
+    disc_total = _number(song_info, "disc_total")
+    date = _text(song_info, "release_date") or _text(song_info, "year")
+    label = _text(song_info, "label")
+    composer = _text(song_info, "composer")
+    lyricist = _text(song_info, "lyricist")
+    bpm = _number(song_info, "bpm")
+    comment = _text(song_info, "comment")
+
+    for frame in ("TIT2", "TPE1", "TALB", "TPE2", "TRCK", "TPOS", "TDRC", "TPUB", "TCOM", "TEXT", "TBPM", "COMM"):
+        audio.delall(frame)
+    if cover:
+        audio.delall("APIC")
+
+    audio.add(id3.TIT2(encoding=3, text=[title or ""]))
     if artist:
         audio.add(id3.TPE1(encoding=3, text=[artist]))
-    if song_info.get("album"):
-        audio.add(id3.TALB(encoding=3, text=[song_info["album"]]))
-    if song_info.get("track"):
-        audio.add(id3.TRCK(encoding=3, text=[str(song_info["track"])]))
-    if song_info.get("year"):
-        audio.add(id3.TDRC(encoding=3, text=[str(song_info["year"])]))
+    if album_artist:
+        audio.add(id3.TPE2(encoding=3, text=[album_artist]))
+    if album:
+        audio.add(id3.TALB(encoding=3, text=[album]))
+    if track > 0:
+        audio.add(id3.TRCK(encoding=3, text=[f"{track}/{track_total}" if track_total else str(track)]))
+    if disc > 0:
+        audio.add(id3.TPOS(encoding=3, text=[f"{disc}/{disc_total}" if disc_total else str(disc)]))
+    if date:
+        audio.add(id3.TDRC(encoding=3, text=[date]))
+    if label:
+        audio.add(id3.TPUB(encoding=3, text=[label]))
+    if composer:
+        audio.add(id3.TCOM(encoding=3, text=[composer]))
+    if lyricist:
+        audio.add(id3.TEXT(encoding=3, text=[lyricist]))
+    if bpm:
+        audio.add(id3.TBPM(encoding=3, text=[str(bpm)]))
+    if comment:
+        audio.add(id3.COMM(encoding=3, lang="zho", desc="", text=[comment]))
     if cover:
         audio.add(
             id3.APIC(
@@ -94,25 +139,67 @@ def _write_id3(audio, song_info: dict, cover: bytes | None) -> None:
         )
     # 歌词：普通/逐字合并进主歌词 USLT，翻译单独一条
     lyric = _get_lyrics(song_info)
+    trans = song_info.get("lyrics_trans", "")
+    if lyric or trans:
+        audio.delall("USLT")
     if lyric:
         audio.add(id3.USLT(encoding=3, lang="zho", desc="", text=lyric))
-    trans = song_info.get("lyrics_trans", "")
     if trans:
         audio.add(id3.USLT(encoding=3, lang="zho", desc="trans", text=trans))
 
 
 def _write_flac(audio, song_info: dict, cover: bytes | None) -> None:
-    """写入 FLAC 标签 (VorbisComment)"""
-    audio["title"] = song_info.get("name", "")
+    """写入 FLAC 标签 (VorbisComment)，可重复执行不产生重复封面"""
+    audio["title"] = _text(song_info, "name")
     artist = _get_artist(song_info)
     if artist:
         audio["artist"] = artist
-    if song_info.get("album"):
-        audio["album"] = song_info["album"]
-    if song_info.get("track"):
-        audio["tracknumber"] = str(song_info["track"])
-    if song_info.get("year"):
-        audio["date"] = str(song_info["year"])
+    album = _text(song_info, "album")
+    if album:
+        audio["album"] = album
+    else:
+        audio.pop("album", None)
+    album_artist = _text(song_info, "album_artist")
+    if album_artist:
+        audio["albumartist"] = album_artist
+    else:
+        audio.pop("albumartist", None)
+    track = _number(song_info, "track")
+    if track > 0:
+        audio["tracknumber"] = str(track)
+        track_total = _number(song_info, "track_total")
+        if track_total > 0:
+            audio["tracktotal"] = str(track_total)
+    else:
+        audio.pop("tracknumber", None)
+        audio.pop("tracktotal", None)
+    disc = _number(song_info, "disc_no")
+    if disc > 0:
+        audio["discnumber"] = str(disc)
+        disc_total = _number(song_info, "disc_total")
+        if disc_total > 0:
+            audio["disctotal"] = str(disc_total)
+    else:
+        audio.pop("discnumber", None)
+        audio.pop("disctotal", None)
+    date = _text(song_info, "release_date") or _text(song_info, "year")
+    if date:
+        audio["date"] = date
+    else:
+        audio.pop("date", None)
+    for key in ("label", "composer", "lyricist"):
+        value = _text(song_info, key)
+        if value:
+            audio[key] = value
+    bpm = _number(song_info, "bpm")
+    if bpm:
+        audio["bpm"] = str(bpm)
+    comment = _text(song_info, "comment")
+    if comment:
+        audio["comment"] = comment
+    album_type = _text(song_info, "album_type")
+    if album_type:
+        audio["releasetype"] = album_type
     lyric = _get_lyrics(song_info)
     if lyric:
         audio["lyrics"] = lyric
@@ -120,28 +207,52 @@ def _write_flac(audio, song_info: dict, cover: bytes | None) -> None:
     if trans:
         audio["lyrics-trans"] = trans
     if cover:
+        import base64
+
         from mutagen.flac import Picture
 
+        audio.clear_pictures()
         picture = Picture()
         picture.type = APIC_COVER_FRONT
         picture.mime = "image/jpeg"
         picture.desc = "Cover"
         picture.data = cover
         audio.add_picture(picture)
+        # Primuse 的 FLAC 解析器只读 Vorbis comment，不读原生 PICTURE 块；
+        # 额外写一份 OGG 风格的 METADATA_BLOCK_PICTURE，兼容 Primuse 等播放器。
+        audio["metadata_block_picture"] = [base64.b64encode(picture.write()).decode("ascii")]
 
 
 def _write_m4a(audio, song_info: dict, cover: bytes | None) -> None:
     """写入 MP4 标签 (m4a)"""
-    audio["\xa9nam"] = song_info.get("name", "")
+    audio["\xa9nam"] = _text(song_info, "name")
     artist = _get_artist(song_info)
     if artist:
         audio["\xa9ART"] = artist
-    if song_info.get("album"):
-        audio["\xa9alb"] = song_info["album"]
-    if song_info.get("track"):
-        audio["trkn"] = [(int(song_info["track"]), 0)]
-    if song_info.get("year"):
-        audio["\xa9day"] = str(song_info["year"])
+    album_artist = _text(song_info, "album_artist")
+    if album_artist:
+        audio["aART"] = album_artist
+    album = _text(song_info, "album")
+    if album:
+        audio["\xa9alb"] = album
+    track = _number(song_info, "track")
+    if track > 0:
+        audio["trkn"] = [(track, _number(song_info, "track_total"))]
+    disc = _number(song_info, "disc_no")
+    if disc > 0:
+        audio["disk"] = [(disc, _number(song_info, "disc_total"))]
+    date = _text(song_info, "release_date") or _text(song_info, "year")
+    if date:
+        audio["\xa9day"] = date
+    composer = _text(song_info, "composer")
+    if composer:
+        audio["\xa9wrt"] = composer
+    comment = _text(song_info, "comment")
+    if comment:
+        audio["\xa9cmt"] = comment
+    bpm = _number(song_info, "bpm")
+    if bpm:
+        audio["tmpo"] = [bpm]
     if cover:
         audio["covr"] = [mp4.MP4Cover(cover, imageformat=mp4.MP4Cover.FORMAT_JPEG)]
     lyric = _get_lyrics(song_info)
@@ -151,16 +262,53 @@ def _write_m4a(audio, song_info: dict, cover: bytes | None) -> None:
 
 def _write_ogg(audio, song_info: dict, cover: bytes | None) -> None:
     """写入 Ogg Vorbis 标签"""
-    audio["title"] = song_info.get("name", "")
+    audio["title"] = _text(song_info, "name")
     artist = _get_artist(song_info)
     if artist:
         audio["artist"] = artist
-    if song_info.get("album"):
-        audio["album"] = song_info["album"]
-    if song_info.get("track"):
-        audio["tracknumber"] = str(song_info["track"])
-    if song_info.get("year"):
-        audio["date"] = str(song_info["year"])
+    album = _text(song_info, "album")
+    if album:
+        audio["album"] = album
+    else:
+        audio.pop("album", None)
+    album_artist = _text(song_info, "album_artist")
+    if album_artist:
+        audio["albumartist"] = album_artist
+    else:
+        audio.pop("albumartist", None)
+    track = _number(song_info, "track")
+    if track > 0:
+        audio["tracknumber"] = str(track)
+        track_total = _number(song_info, "track_total")
+        if track_total > 0:
+            audio["tracktotal"] = str(track_total)
+    else:
+        audio.pop("tracknumber", None)
+        audio.pop("tracktotal", None)
+    disc = _number(song_info, "disc_no")
+    if disc > 0:
+        audio["discnumber"] = str(disc)
+        disc_total = _number(song_info, "disc_total")
+        if disc_total > 0:
+            audio["disctotal"] = str(disc_total)
+    else:
+        audio.pop("discnumber", None)
+        audio.pop("disctotal", None)
+    date = _text(song_info, "release_date") or _text(song_info, "year")
+    if date:
+        audio["date"] = date
+    else:
+        audio.pop("date", None)
+    for key in ("label", "composer", "lyricist"):
+        value = _text(song_info, key)
+        if value:
+            audio[key] = value
+    bpm = _number(song_info, "bpm")
+    if bpm:
+        audio["bpm"] = str(bpm)
+    comment = _text(song_info, "comment")
+    if comment:
+        audio["comment"] = comment
     lyric = _get_lyrics(song_info)
     if lyric:
         audio["lyrics"] = lyric
@@ -237,6 +385,62 @@ def write_tags(file_path: str, song_info: dict) -> bool:
 async def write_tags_async(file_path: str, song_info: dict) -> bool:
     """异步写入歌曲标签（在 worker 线程中执行，避免阻塞事件循环）"""
     return await asyncio.to_thread(write_tags, file_path, song_info)
+
+
+def write_cover_sidecar(audio_path: str) -> bool:
+    """把内嵌封面导出成与音频同名的 .jpg/.png（Primuse 等播放器可直接读）。"""
+    ext = os.path.splitext(audio_path)[1].lower()
+    data: bytes | None = None
+    suffix = ".jpg"
+    try:
+        if ext == ".flac":
+            from mutagen.flac import FLAC
+
+            audio = FLAC(audio_path)
+            if audio.pictures:
+                picture = audio.pictures[0]
+                data = picture.data
+                if "png" in (picture.mime or "").lower():
+                    suffix = ".png"
+        elif ext == ".mp3":
+            from mutagen.id3 import ID3
+
+            audio = ID3(audio_path)
+            for frame in audio.getall("APIC"):
+                data = frame.data
+                if "png" in (frame.mime or "").lower():
+                    suffix = ".png"
+                break
+        elif ext in (".m4a", ".mp4", ".m4b"):
+            from mutagen.mp4 import MP4, MP4Cover
+
+            audio = MP4(audio_path)
+            covers = audio.tags.get("covr") if audio.tags else None
+            if covers:
+                data = bytes(covers[0])
+                if getattr(covers[0], "imageformat", None) == MP4Cover.FORMAT_PNG:
+                    suffix = ".png"
+    except Exception as exc:
+        print(f"导出封面失败: {exc}")
+        return False
+    if not data:
+        return False
+    out_path = os.path.splitext(audio_path)[0] + suffix
+    try:
+        if os.path.exists(out_path) and os.path.getsize(out_path) == len(data):
+            with open(out_path, "rb") as f:
+                if f.read() == data:
+                    return True
+        with open(out_path, "wb") as f:
+            f.write(data)
+        return True
+    except Exception as exc:
+        print(f"写封面文件失败: {exc}")
+        return False
+
+
+async def write_cover_sidecar_async(audio_path: str) -> bool:
+    return await asyncio.to_thread(write_cover_sidecar, audio_path)
 
 
 def write_lrc_file(audio_path: str, song_info: dict, lrc_dir: str = "") -> bool:

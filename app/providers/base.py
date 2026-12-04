@@ -19,6 +19,18 @@ class Track:
     track_no: int = 0
     playable: bool = True
     raw: dict[str, Any] = field(default_factory=dict)
+    # 标签增强字段（下载/回填时由 get_tag_metadata 补齐）
+    album_artist: str = ""
+    track_total: int = 0
+    disc_no: int = 0
+    disc_total: int = 0
+    release_date: str = ""
+    label: str = ""
+    album_type: str = ""
+    composer: str = ""
+    lyricist: str = ""
+    bpm: int = 0
+    subtitle: str = ""
 
     @property
     def artist_text(self) -> str:
@@ -113,6 +125,7 @@ class Provider(Protocol):
     async def get_playlist(self, playlist_id: str) -> PlaylistDetail: ...
     async def search(self, keyword: str, page: int = 1, num: int = 20) -> list[Track]: ...
     async def get_track(self, track_id: str) -> Track | None: ...
+    async def get_tag_metadata(self, track_id: str) -> dict: ...
     async def get_download_url(self, track_id: str) -> StreamInfo | None: ...
     async def get_stream_url(self, track_id: str) -> StreamInfo | None: ...
     async def get_lyrics(self, track_id: str) -> Lyrics: ...

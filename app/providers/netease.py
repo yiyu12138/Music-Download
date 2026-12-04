@@ -146,12 +146,12 @@ def _track_to_dict(s: dict, privilege: dict | None = None) -> Track:
         id=str(s.get("id")),
         name=s.get("name", ""),
         artists=[a.get("name", "") for a in (s.get("ar") or [])],
-        album=al.get("name", ""),
+        album=str(al.get("name") or ""),
         album_id=str(al.get("id", "") or ""),
         cover_url=(al.get("picUrl") or "").replace("http://", "https://", 1),
         duration=int((s.get("dt") or 0) / 1000),
         year=year,
-        track_no=int(s.get("no") or 0),
+        track_no=max(0, int(s.get("no") or 0)),
         playable=playable,
         raw={"fee": s.get("fee", 0)},
     )
@@ -562,6 +562,40 @@ class NeteaseProvider:
     async def get_track(self, track_id: str) -> Track | None:
         tracks = await self._song_details([str(track_id)])
         return tracks[0] if tracks else None
+
+    async def get_tag_metadata(self, track_id: str) -> dict:
+        """网易云的专辑艺人、发行日期、总曲目、碟号、厂牌等标签增强字段。"""
+        res = await self.request("/song/detail", {"ids": json.dumps([int(track_id)])})
+        songs = res.get("songs") or []
+        if not songs:
+            return {}
+        song = songs[0]
+        album = song.get("album") or {}
+        release_ms = song.get("publishTime") or album.get("publishTime") or 0
+        release_date = ""
+        try:
+            if release_ms:
+                release_date = time.strftime("%Y-%m-%d", time.localtime(int(release_ms) / 1000))
+        except (ValueError, OSError, OverflowError):
+            release_date = ""
+        disc_raw = song.get("disc")
+        try:
+            disc_no = max(1, int(str(disc_raw).lstrip("0") or "1"))
+        except (TypeError, ValueError):
+            disc_no = 1
+        return {
+            "release_date": release_date,
+            "disc_no": disc_no,
+            "disc_total": 0,
+            "track_total": int(album.get("size") or 0),
+            "album_artist": ", ".join(a.get("name", "") for a in (album.get("artists") or [])),
+            "label": str(album.get("company") or ""),
+            "album_type": str(album.get("subType") or ""),
+            "composer": "",
+            "lyricist": "",
+            "bpm": 0,
+            "subtitle": "",
+        }
 
     async def get_download_url(self, track_id: str) -> StreamInfo | None:
         res = await self.request(

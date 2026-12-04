@@ -17,7 +17,8 @@
 - **任务中心**：排队/下载中/完成/失败/等待重试/本地已存在/已取消；取消、重试、批量操作；SSE 实时进度。
 - **批次通知**：歌单模式不逐首推送，整批结束只发一条汇总；全成功与有失败的文案、歌名上限、本地数量均按 v1.3.10 约定。
 - **通知渠道**：Bark、企业微信机器人、通用 Webhook、Telegram（支持代理与自建 API 地址）。
-- **标签与歌词**：标题/歌手/专辑/曲目号/年份、封面、普通/逐字/翻译歌词，可分别写入音频标签与 `.lrc`。
+- **标签与歌词**：标题/歌手/专辑/专辑艺人/曲目号/总曲目/碟号/完整发行日期/厂牌/作曲作词/BPM、封面、普通/逐字/翻译歌词，可分别写入音频标签与 `.lrc`；`python -m app.backfill_tags` 可按平台元数据回填现有文件。
+- **封面与每日维护**：QQ/网易云封面通过 `/api/cover` 同源缓存，每日推荐、歌单和歌曲列表都显示真实封面；FLAC 同时写原生封面和 `METADATA_BLOCK_PICTURE`，兼容 Primuse 等只读 Vorbis comment 的播放器；每天自动清理 7 天前的已完成任务记录和封面缓存。
 - **可观测**：首页显示上次检查/上次成功/连续失败；后台循环受 Supervisor + watchdog 保护；`/healthz` 供容器健康检查。
 - **安全**：首次启动设置应用密码；全 API 会话鉴权 + CSRF；路径白名单；前端本地资源、无 CDN。
 
@@ -79,9 +80,22 @@ python -m app.migrate --legacy-data /vol1/@appdata/music-monitor/data --data-dir
 - `download.default_dir`：单曲/搜索下载目录。
 - `download.downloads_root`：歌单下载根目录；开启 `playlist_subfolder` 时为 `<root>/<歌单名>`。
 - `download.lyrics_dir`：歌词目录；留空时 `.lrc` 与音频同目录，填写后统一放到该目录（例如 `歌曲/` 与 `歌词/` 分开放）。
+- `download.cover_sidecar`：为 `true` 时把内嵌封面导出成音频同目录的同名 `.jpg`，Primuse 等只读同名封面的播放器可直接使用。
 - 每个监控歌单可覆盖下载目录，并可单独开启「按日期建子文件夹」（`YYMMDD`）。
 - `download.channel`：`both` / `official` / `source`。
 - 通知里的密钥（Telegram token、Bark key、Webhook URL）读取时脱敏，写回时保留原值。
+
+## 标签回填
+
+已下载的文件可以按平台元数据重新补齐标签（不重新下载音频，保留内嵌歌词；封面会按专辑重新抓取）：
+
+```bash
+# 先看效果，不写入
+docker compose run --rm music-monitor python -m app.backfill_tags --dry-run
+
+# 正式写入（会先备份原标签到 data/tag_backup_*.json）
+docker compose run --rm music-monitor python -m app.backfill_tags
+```
 
 ## 目录
 

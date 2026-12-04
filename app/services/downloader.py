@@ -618,13 +618,29 @@ class Downloader:
             if not track:
                 return
             lyrics = await provider.get_lyrics(task["track_id"]) if cfg.get("download.write_lyrics", True) else None
+            extra: dict = {}
+            try:
+                extra = await provider.get_tag_metadata(task["track_id"]) or {}
+            except Exception as exc:
+                logger.warning("获取扩展元数据失败 %s：%s", task["song_name"], exc)
             song_info = {
                 "name": track.name,
                 "singer": track.artists,
                 "album": track.album,
-                "track": track.track_no,
+                "track": max(0, int(track.track_no or 0)),
                 "year": track.year,
                 "cover_url": track.cover_url if cfg.get("download.write_cover", True) else "",
+                "album_artist": extra.get("album_artist", "") or track.artist_text,
+                "track_total": int(extra.get("track_total") or 0),
+                "disc_no": int(extra.get("disc_no") or 0),
+                "disc_total": int(extra.get("disc_total") or 0),
+                "release_date": extra.get("release_date", ""),
+                "label": extra.get("label", ""),
+                "album_type": extra.get("album_type", ""),
+                "composer": extra.get("composer", ""),
+                "lyricist": extra.get("lyricist", ""),
+                "bpm": int(extra.get("bpm") or 0),
+                "comment": extra.get("subtitle", ""),
             }
             if lyrics:
                 if cfg.get("download.lyric_include_normal", True):
@@ -647,6 +663,10 @@ class Downloader:
 
                 lyrics_dir = str(cfg.get("download.lyrics_dir", "") or "").strip()
                 await write_lrc_async(file_path, song_info, lyrics_dir)
+            if cfg.get("download.cover_sidecar", False):
+                from app.services.tagging import write_cover_sidecar_async
+
+                await write_cover_sidecar_async(file_path)
         except Exception as exc:
             logger.warning("写入标签/歌词失败 %s：%s", task["song_name"], exc)
 

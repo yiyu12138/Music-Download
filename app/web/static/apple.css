@@ -2709,3 +2709,10 @@ html[data-theme="light"] .m-tabbar {
 .daily-card:hover {
   transform: none;
 }
+
+/* 移动端：给底部播放条 + 标签栏留足空间，避免遮挡页面最后一张卡片 */
+@media (max-width: 960px) {
+  .page {
+    padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+  }
+}

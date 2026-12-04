@@ -49,6 +49,20 @@ let routeToken = 0;
 let currentCleanup = null;
 let authMode = "login";
 
+// 封面代理拉取失败时，去掉图片并恢复程序化封面
+document.addEventListener(
+  "error",
+  (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
+    const cover = image.closest(".cover");
+    if (!cover) return;
+    cover.classList.remove("has-image");
+    image.remove();
+  },
+  true,
+);
+
 const appShell = document.getElementById("app-shell");
 const authRoot = document.getElementById("auth-root");
 const pageRoot = document.getElementById("page-root");
@@ -178,7 +192,7 @@ async function bootApp() {
   authRoot.hidden = true;
   appShell.hidden = false;
   if (mobileNav) mobileNav.hidden = false;
-  document.getElementById("side-version").textContent = "v2.2.1";
+  document.getElementById("side-version").textContent = "v2.4.1";
   await Promise.allSettled([refreshDashboard(), refreshTasks(), refreshAccounts()]);
   startSSE();
   initPlayer();

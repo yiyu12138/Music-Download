@@ -86,7 +86,7 @@ function paint() {
       eyebrow: `Monitor <span class="cn">歌单监控</span>`,
       title: "自动<em>监控</em>",
       sub: `<b>${all.length}</b> 个歌单在监控 · 新歌自动入库 · 上次检查 <span class="mono">${esc(fmtDateTime(Math.max(0, ...Object.values(health).map((h) => Number(h.last_check_at || 0)))))}</span>`,
-      actions: `<button class="btn btn-primary" type="button" data-action="download-all">${icon("download")}一键下载全部</button><button class="btn btn-ghost" type="button" data-action="check-now">${icon("refresh")}全部检查</button><button class="btn btn-ghost" type="button" data-action="add-monitor">${icon("plus")}添加监控</button>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="download-all" title="一键下载全部歌曲">${icon("download")}全部下载</button><button class="btn btn-ghost" type="button" data-action="check-now">${icon("refresh")}全部检查</button><button class="btn btn-ghost" type="button" data-action="add-monitor">${icon("plus")}添加监控</button>`,
     })}
     <div class="mon-health">
       ${["qq", "netease"].map((p) => healthCard(p, health[p])).join("")}
@@ -140,7 +140,7 @@ function paintList() {
 function monRow(pl) {
   const dir = pl.resolved_dir || pl.download_dir || "使用默认目录";
   return `<div class="mon-row" data-mon-id="${pl.id}" data-platform="${esc(pl.platform)}" data-pid="${esc(pl.platform_playlist_id)}">
-    ${coverHTML(`${pl.platform}:${pl.platform_playlist_id || pl.id}`, "", `MM-${String(pl.id).padStart(3, "0")}`)}
+    ${coverHTML(`${pl.platform}:${pl.platform_playlist_id || pl.id}`, "", `MM-${String(pl.id).padStart(3, "0")}`, pl.cover_url || "")}
     <div class="mon-main">
       <div class="mon-title"><b>${esc(pl.title || "未命名歌单")}</b>${platformBadge(pl.platform)}<span class="mono-inline">${Number(pl.track_count || 0)} 首</span></div>
       <div class="mon-dir">${icon("folder")}<span title="${esc(dir)}">${esc(dir)}</span></div>
@@ -432,7 +432,7 @@ function openAddMonitor() {
                 const key = `${active}:${p.id}`;
                 const checked = selected.has(key) || p.monitored;
                 return `<label class="pick ${p.monitored ? "is-monitored" : ""}">
-                  ${coverHTML(`${active}:${p.id}`, "cover--sm", "PL")}
+                  ${coverHTML(`${active}:${p.id}`, "cover--sm", "PL", p.cover || "")}
                   <div class="pick-main"><b>${esc(p.title)}</b><span>${Number(p.track_count || 0)} 首 · ${esc(p.kind || platformName(active))}</span></div>
                   ${p.monitored ? `<span class="badge">已监控</span>` : `<input type="checkbox" data-pick="${esc(key)}" ${checked ? "checked" : ""} aria-label="选择 ${esc(p.title)}"><span class="pick-check">${icon("check")}</span>`}
                 </label>`;

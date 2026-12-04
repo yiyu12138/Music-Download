@@ -16,6 +16,7 @@ from app.providers.registry import ProviderRegistry
 from app.repositories.playlists import PlaylistRepo
 from app.repositories.state import AccountRepo, BatchRepo, NotificationRepo
 from app.repositories.tasks import TaskRepo
+from app.services.cleanup import DailyCleanup
 from app.services.downloader import Downloader
 from app.services.library import Library
 from app.services.lxsource import SourceManager
@@ -134,6 +135,11 @@ async def start_services(services: Services) -> None:
     else:
         logger.warning("未安装 quickjs，自定义下载源不可用")
     await services.downloader.start()
+    services.supervisor.register(
+        "cleanup.daily",
+        DailyCleanup(services.db, services.tasks, services.data_dir).tick,
+        3600,
+    )
     services.supervisor.start_all()
 
     async def restore_accounts() -> None:

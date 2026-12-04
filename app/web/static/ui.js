@@ -87,7 +87,7 @@ export function taskRow(task, { actions = true } = {}) {
   const meta = statusMeta(task.status);
   const active = ["downloading", "queued", "waiting_for_retry"].includes(task.status);
   const progress = Math.max(0, Math.min(100, Number(task.progress || 0)));
-  const cover = coverHTML(`${task.platform}:${task.track_id || task.id}`, "", `MM-${String(task.id || 0).padStart(3, "0")}`);
+  const cover = coverHTML(`${task.platform}:${task.track_id || task.id}`, "", `MM-${String(task.id || 0).padStart(3, "0")}`, task.cover_url || task.cover || "");
   const isWaiting = task.status === "waiting_for_retry";
   const retryAt = Number(task.retry_at || 0);
   const fileSize = task.file_size ? fmtSize(task.file_size) : "";
@@ -134,7 +134,7 @@ export function taskMiniRow(task) {
   return `
     <div class="task">
       <span class="task-state">${["queued", "downloading"].includes(task.status) ? `<span class="mini-spinner" aria-hidden="true"></span>` : `<span class="beacon beacon--${meta.tone === "ok" ? "ok" : meta.tone === "bad" ? "bad" : meta.tone === "wait" ? "warn" : "muted"}" aria-hidden="true"></span>`}</span>
-      ${coverHTML(`${task.platform}:${task.track_id || task.id}`, "cover--sm", `MM-${String(task.id || 0).padStart(3, "0")}`)}
+      ${coverHTML(`${task.platform}:${task.track_id || task.id}`, "cover--sm", `MM-${String(task.id || 0).padStart(3, "0")}`, task.cover_url || task.cover || "")}
       <div class="task-main">
         <div class="task-title"><b>${esc(name)}</b><span>${esc(artist)}</span></div>
         <div class="task-meta"><span>${esc(task.quality || "—")}</span><span class="sep"></span><span>${esc(statusMeta(task.status).label)}</span></div>
@@ -219,7 +219,7 @@ export function healthStrip(dashboard) {
 export function playlistMiniRow(pl) {
   return `
     <div class="pl-row">
-      ${coverHTML(`${pl.platform}:${pl.platform_playlist_id || pl.id}`, "cover--md", `MM-${String(pl.id || 0).padStart(3, "0")}`)}
+      ${coverHTML(`${pl.platform}:${pl.platform_playlist_id || pl.id}`, "cover--md", `MM-${String(pl.id || 0).padStart(3, "0")}`, pl.cover_url || pl.cover || "")}
       <div class="pl-main">
         <div class="pl-title"><b>${esc(pl.title || "未命名歌单")}</b>${platformBadge(pl.platform)}</div>
         <div class="pl-meta"><span>${Number(pl.track_count || 0)} 首</span><span class="sep"></span><span class="path">${esc(pl.resolved_dir || pl.download_dir || "使用默认目录")}</span>${pl.last_error ? `<span class="sep"></span><span class="text-bad">${esc(truncateText(pl.last_error, 26))}</span>` : ""}</div>
@@ -247,7 +247,7 @@ export function trackRow(item, { platform = "" } = {}) {
       : `<span class="faint">未下载</span>`;
   return `
     <div class="track-row" data-track-id="${esc(item.id)}" data-platform="${esc(p)}">
-      ${coverHTML(`${p}:${item.id}`, "", `MM-${String(absHash(item.id) % 999 + 1).padStart(3, "0")}`)}
+      ${coverHTML(`${p}:${item.id}`, "", `MM-${String(absHash(item.id) % 999 + 1).padStart(3, "0")}`, item.cover || "")}
       <div class="track-main">
         <div class="track-title"><b>${esc(name)}</b><span>${esc(artist)}</span></div>
         <div class="track-meta"><span>${esc(item.album || "未知专辑")}</span>${quality ? `<span class="sep"></span><span>${esc(quality)}</span>` : ""}${statusMarkup ? `<span class="sep"></span>${statusMarkup}` : ""}</div>

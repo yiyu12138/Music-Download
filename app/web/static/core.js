@@ -227,9 +227,19 @@ export function artClass(seed) {
   return `art-${artIndex(seed)}`;
 }
 
-export function coverHTML(seed, cls = "", label = "") {
+export function coverURL(url) {
+  const value = String(url || "").trim();
+  if (!value) return "";
+  return `/api/cover?url=${encodeURIComponent(value)}`;
+}
+
+export function coverHTML(seed, cls = "", label = "", cover = "") {
   const tag = label || `MM-${String(artIndex(seed)).padStart(3, "0")}`;
-  return `<div class="cover ${cls} ${artClass(seed)}"><span class="cv-tag">${esc(tag)}</span></div>`;
+  const src = coverURL(cover);
+  const image = src
+    ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    : "";
+  return `<div class="cover ${cls} ${artClass(seed)}${src ? " has-image" : ""}">${image}<span class="cv-tag">${esc(tag)}</span></div>`;
 }
 
 export function platformBadge(platform) {

@@ -184,7 +184,7 @@ function cardHTML(playlist) {
   return `
     <article class="daily-card">
       <div class="daily-cover">
-        ${coverHTML(coverSeed, "daily-art", "DAILY")}
+        ${coverHTML(coverSeed, "daily-art", "DAILY", playlist.cover || tracks[0]?.cover || "")}
         <span class="daily-count">${tracks.length} 首</span>
         <button class="daily-open" type="button" data-playlist-open="${esc(playlist.id)}" aria-label="打开${esc(playlist.platform_name)}每日推荐"></button>
       </div>
@@ -206,7 +206,7 @@ function detailHTML(playlist) {
     <div class="daily-detail">
       <button class="btn btn-quiet daily-back" type="button" data-playlist-back>← 返回每日推荐</button>
       <section class="daily-hero">
-        <div class="daily-hero-art">${coverHTML(`${playlist.platform}:daily:${tracks[0]?.id || playlist.id}`, "daily-art", "DAILY")}</div>
+        <div class="daily-hero-art">${coverHTML(`${playlist.platform}:daily:${tracks[0]?.id || playlist.id}`, "daily-art", "DAILY", playlist.cover || tracks[0]?.cover || "")}</div>
         <div class="daily-hero-info">
           <div class="eyebrow">${platformBadge(playlist.platform)}<span class="cn">Daily Mix</span></div>
           <h1>每日推荐</h1>
@@ -239,7 +239,7 @@ function trackRowHTML(track, index) {
   return `
     <div class="daily-track">
       <span class="daily-index">${String(index + 1).padStart(2, "0")}</span>
-      ${coverHTML(`${track.id || track.name}:${index}`, "cover--sm", "")}
+      ${coverHTML(`${track.id || track.name}:${index}`, "cover--sm", "", track.cover || "")}
       <div class="daily-track-main">
         <b>${esc(track.name || "未命名歌曲")}</b>
         <span>${esc(artist)}${track.album ? ` · ${esc(track.album)}` : ""}</span>

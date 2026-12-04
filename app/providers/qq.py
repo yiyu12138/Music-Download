@@ -51,15 +51,18 @@ MP3_TYPES = (SongFileType.MP3_320, SongFileType.MP3_128)
 
 def _song_to_track(song) -> Track:
     album = getattr(song, "album", None)
+    album_name = getattr(album, "name", "") if album else ""
+    album_mid = str(getattr(album, "mid", "") or "") if album else ""
+    cover_url = f"https://y.gtimg.cn/music/photo_new/T002R500x500M000{album_mid}.jpg" if album_mid else ""
     return Track(
         id=str(song.mid),
         name=song.name,
         artists=[s.name for s in song.singer],
-        album=getattr(album, "name", "") if album else "",
-        album_id=str(getattr(album, "mid", "") or "") if album else "",
-        cover_url="",
+        album=str(album_name or ""),
+        album_id=album_mid,
+        cover_url=cover_url,
         duration=int(getattr(song, "interval", 0) or 0),
-        track_no=int(getattr(song, "index_album", 0) or 0),
+        track_no=max(0, int(getattr(song, "index_album", 0) or 0)),
         raw={"id": getattr(song, "id", 0)},
     )
 
@@ -82,6 +85,7 @@ class QQProvider:
         self._account: Account | None = None
         self._account_at = 0.0
         self._playlists_cache: tuple[float, list[Playlist]] | None = None
+        self._album_meta_cache: dict[str, dict] = {}
 
     # ---------- 凭证 ----------
     def _load_credential(self):
@@ -377,6 +381,7 @@ class QQProvider:
             detail = await client.song.get_detail(track_id)
             t = detail.track
             album = t.album
+            album_name = getattr(album, "name", "") if album else ""
             cover = ""
             try:
                 if album and (album.mid or getattr(album, "pmid", "")):
@@ -387,17 +392,108 @@ class QQProvider:
                 id=str(t.mid),
                 name=t.name,
                 artists=[s.name for s in t.singer],
-                album=album.name if album else "",
+                album=str(album_name or ""),
                 album_id=str(getattr(album, "mid", "") or "") if album else "",
                 cover_url=cover,
                 duration=int(getattr(t, "interval", 0) or 0),
-                track_no=int(getattr(t, "index_album", 0) or 0),
+                track_no=max(0, int(getattr(t, "index_album", 0) or 0)),
                 year=(t.time_public[:4] if getattr(t, "time_public", "") else ""),
                 raw={"id": getattr(t, "id", 0)},
             )
         except Exception as exc:
             logger.warning("获取 QQ 歌曲详情失败 %s：%s", track_id, exc)
             return None
+
+    async def get_tag_metadata(self, track_id: str) -> dict:
+        """专辑艺人、发行日期、总曲目、碟号、厂牌、词曲作者等标签增强字段。"""
+        client = self._require_client()
+        detail = await client.song.get_detail(track_id)
+        song = detail.track
+        album = getattr(song, "album", None)
+        album_mid = str(getattr(album, "mid", "") or getattr(album, "pmid", "") or "")
+        data = {
+            "release_date": str(getattr(song, "time_public", "") or ""),
+            "disc_no": int(getattr(song, "index_cd", 0) or 0) + 1,
+            "bpm": int(getattr(song, "bpm", 0) or 0),
+            "subtitle": str(getattr(song, "subtitle", "") or ""),
+            "album_artist": "",
+            "track_total": 0,
+            "disc_total": 1,
+            "label": "",
+            "album_type": "",
+            "composer": "",
+            "lyricist": "",
+        }
+        if album_mid:
+            try:
+                album_meta = await self._album_meta(album_mid)
+            except Exception as exc:
+                logger.debug("获取 QQ 专辑信息失败 %s：%s", album_mid, exc)
+                album_meta = {}
+            for key, value in album_meta.items():
+                if value:
+                    data[key] = value
+        try:
+            data.update({k: v for k, v in (await self._credits(track_id)).items() if v})
+        except Exception as exc:
+            logger.debug("获取 QQ 词曲作者失败 %s：%s", track_id, exc)
+        return data
+
+    async def _album_meta(self, album_mid: str) -> dict:
+        cached = self._album_meta_cache.get(album_mid)
+        if cached is not None:
+            return cached
+        client = self._require_client()
+        result = {
+            "release_date": "",
+            "album_artist": "",
+            "track_total": 0,
+            "disc_total": 1,
+            "label": "",
+            "album_type": "",
+        }
+        try:
+            detail = await client.album.get_detail(album_mid)
+            album = getattr(detail, "album", None)
+            result["release_date"] = str(getattr(album, "time_public", "") or "")
+            company = getattr(detail, "company", None)
+            result["label"] = str(getattr(company, "name", "") or "")
+            singers = [str(getattr(s, "name", "") or "") for s in (getattr(detail, "singers", []) or [])]
+            result["album_artist"] = ", ".join(name for name in singers if name)
+            result["album_type"] = str(getattr(album, "album_type", "") or "")
+        except Exception as exc:
+            logger.debug("获取 QQ 专辑详情失败 %s：%s", album_mid, exc)
+        try:
+            first = await client.album.get_song(album_mid, num=100, page=1)
+            songs = list(getattr(first, "song_list", []) or [])
+            total = int(getattr(first, "total_num", len(songs)) or len(songs))
+            page = 2
+            while len(songs) < total and page <= 10:
+                more = await client.album.get_song(album_mid, num=100, page=page)
+                songs.extend(list(getattr(more, "song_list", []) or []))
+                page += 1
+            result["track_total"] = total
+            if songs:
+                result["disc_total"] = max(int(getattr(s, "index_cd", 0) or 0) + 1 for s in songs)
+        except Exception as exc:
+            logger.debug("获取 QQ 专辑曲目失败 %s：%s", album_mid, exc)
+        self._album_meta_cache[album_mid] = result
+        return result
+
+    async def _credits(self, track_id: str) -> dict:
+        client = self._require_client()
+        res = await client.song.get_producer(track_id)
+        composer: list[str] = []
+        lyricist: list[str] = []
+        for group in getattr(res, "data", []) or []:
+            title = str(getattr(group, "title", "") or "")
+            names = [str(getattr(p, "name", "") or "") for p in (getattr(group, "producers", []) or [])]
+            names = [name for name in names if name]
+            if title == "作曲":
+                composer = names
+            elif title == "作词":
+                lyricist = names
+        return {"composer": ", ".join(composer), "lyricist": ", ".join(lyricist)}
 
     def _quality_order(self):
         order = self.config.get("download.quality_order") or [q.name for q in QUALITY_ORDER]

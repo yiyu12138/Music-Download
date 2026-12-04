@@ -16,6 +16,7 @@ from app import __version__
 from app.api import (
     accounts,
     auth,
+    covers,
     dashboard,
     downloads,
     events,
@@ -120,6 +121,7 @@ def create_app(base_dir: Path | None = None) -> FastAPI:
         events.router,
         player.router,
         recommend.router,
+        covers.router,
     ):
         app.include_router(router)
 

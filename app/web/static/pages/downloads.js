@@ -45,6 +45,10 @@ export async function render(root) {
   } catch (err) {
     loadError = err;
   }
+  // 没有进行中的任务时直接展示「全部」，避免下载完成后进来只看到空队列
+  const counts = state.taskCounts || {};
+  const running = Number(counts.queued || 0) + Number(counts.downloading || 0) + Number(counts.waiting || 0);
+  statusFilter = running > 0 ? "active" : "all";
   paint();
   clickHandler = (event) => onClick(event);
   inputHandler = (event) => onInput(event);

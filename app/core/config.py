@@ -56,6 +56,7 @@ class DownloadConfig(Section):
     default_dir: str = "downloads/save"
     downloads_root: str = "downloads"
     lyrics_dir: str = ""
+    cover_sidecar: bool = False
     playlist_subfolder: bool = True
     playlist_date_folder: bool = False
     write_tags: bool = True
@@ -112,7 +113,7 @@ class SecurityConfig(Section):
 
 
 class AppConfig(Section):
-    version: str = "2.2.1"
+    version: str = "2.4.1"
     app: AppSection = Field(default_factory=AppSection)
     download: DownloadConfig = Field(default_factory=DownloadConfig)
     monitor: MonitorConfig = Field(default_factory=MonitorConfig)

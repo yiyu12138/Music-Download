@@ -364,7 +364,7 @@ async function likeCurrent(button) {
 function desktopHTML() {
   const p = playerState();
   const { name, artist } = currentLabel();
-  const cover = p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "", "MM-PL4") : coverHTML("idle-player", "", "MM-000");
+  const cover = p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "", "MM-PL4", p.track.cover || "") : coverHTML("idle-player", "", "MM-000");
   return `
     <div class="player-progress" aria-hidden="true"><span data-player-progress style="width:0%"></span></div>
     <input class="player-seek" type="range" min="0" max="100" step="0.1" value="0" data-player-seek aria-label="播放进度">
@@ -395,7 +395,7 @@ function miniHTML() {
   const p = playerState();
   const { name, artist } = currentLabel();
   return `
-    ${p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "", "MM-PL4") : coverHTML("idle-mini", "", "MM-000")}
+    ${p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "", "MM-PL4", p.track.cover || "") : coverHTML("idle-mini", "", "MM-000")}
     <div class="m-mini-main"><b>${p.track ? esc(name) : "未在播放"}</b><span>${p.track ? `${esc(artist || "")}${p.quality ? ` · ${esc(p.quality)}` : ""}` : "从发现或搜索挑一首歌"}</span></div>
     <button class="play" type="button" data-player-action="toggle" aria-label="${p.playing ? "暂停" : "播放"}" ${p.track ? "" : "disabled"}>${icon(p.playing ? "pause" : "play", "ic--fill")}</button>
     <button class="expand" type="button" data-player-action="open-full" aria-label="展开播放器" ${p.track ? "" : "disabled"}>${icon("chevron-up")}</button>
@@ -405,12 +405,12 @@ function miniHTML() {
 function fullHTML() {
   const p = playerState();
   const { name, artist } = currentLabel();
-  const cover = p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "cover--hero", "MM-041") : "";
+  const cover = p.track ? coverHTML(`${p.platform}:${p.track.id || p.track.name}`, "cover--hero", "MM-041", p.track.cover || "") : "";
   const queue = p.queue
     .map((entry, index) => {
       const label = entry.track?.name || entry.track?.song_name || "未命名";
       const sub = entry.track?.artist_text || (Array.isArray(entry.track?.artists) ? entry.track.artists.join(" / ") : entry.track?.artists) || platformName(entry.platform);
-      return `<div class="mp-queue-row ${index === p.index ? "is-current" : ""}"><div class="cover art-${(index % 12) + 1}"></div><div class="info"><b>${esc(label)}</b><span>${esc(sub)}</span></div><button class="icon-btn" type="button" data-player-action="queue-play" data-index="${index}" aria-label="播放 ${esc(label)}">${icon("play")}</button></div>`;
+      return `<div class="mp-queue-row ${index === p.index ? "is-current" : ""}">${coverHTML(`${entry.platform}:${entry.track?.id || index}`, "", "", entry.track?.cover || entry.track?.cover_url || "")}<div class="info"><b>${esc(label)}</b><span>${esc(sub)}</span></div><button class="icon-btn" type="button" data-player-action="queue-play" data-index="${index}" aria-label="播放 ${esc(label)}">${icon("play")}</button></div>`;
     })
     .join("");
   return `

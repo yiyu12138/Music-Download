@@ -188,19 +188,18 @@ class TaskRepo:
     async def delete(self, task_id: int) -> None:
         await self.db.execute("DELETE FROM download_tasks WHERE id=?", (task_id,))
 
-    async def clear_finished(self, kind: str = "finished") -> int:
+    async def clear_finished(self, kind: str = "finished", older_than_days: int | None = None) -> int:
         if kind == "all":
-            row = await self.db.fetchone(
-                "SELECT COUNT(*) AS n FROM download_tasks WHERE status IN ('completed','local_exists','failed','cancelled')"
-            )
-            await self.db.execute(
-                "DELETE FROM download_tasks WHERE status IN ('completed','local_exists','failed','cancelled')"
-            )
+            statuses = "('completed','local_exists','failed','cancelled')"
         else:
-            row = await self.db.fetchone(
-                "SELECT COUNT(*) AS n FROM download_tasks WHERE status IN ('completed','local_exists')"
-            )
-            await self.db.execute("DELETE FROM download_tasks WHERE status IN ('completed','local_exists')")
+            statuses = "('completed','local_exists')"
+        where = f"status IN {statuses}"
+        params: list = []
+        if older_than_days:
+            where += " AND updated_at < ?"
+            params.append(int(time.time()) - int(older_than_days) * 86400)
+        row = await self.db.fetchone(f"SELECT COUNT(*) AS n FROM download_tasks WHERE {where}", tuple(params))
+        await self.db.execute(f"DELETE FROM download_tasks WHERE {where}", tuple(params))
         return int(row["n"]) if row else 0
 
     async def batch_tasks(self, batch_id: str) -> list[dict]:
