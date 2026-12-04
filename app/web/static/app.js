@@ -178,7 +178,7 @@ async function bootApp() {
   authRoot.hidden = true;
   appShell.hidden = false;
   if (mobileNav) mobileNav.hidden = false;
-  document.getElementById("side-version").textContent = "v2.1.4";
+  document.getElementById("side-version").textContent = "v2.1.5";
   await Promise.allSettled([refreshDashboard(), refreshTasks(), refreshAccounts()]);
   startSSE();
   initPlayer();

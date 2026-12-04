@@ -48,7 +48,7 @@ async def reset_settings(services: Services = Depends(get_services)) -> dict:
 
 @router.post("/settings/notification/test")
 async def test_notification(services: Services = Depends(get_services)) -> dict:
-    results = await services.notifier.send("这是一条测试通知。收到说明通知渠道配置正确。", "Music Monitor 测试通知")
+    results = await services.notifier.send("这是一条测试通知。收到说明通知渠道配置正确。", "通知测试")
     enabled = {
         key: value
         for key, value in results.items()

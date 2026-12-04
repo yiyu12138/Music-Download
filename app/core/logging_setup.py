@@ -5,6 +5,7 @@ from __future__ import annotations
 import collections
 import logging
 import logging.handlers
+import re
 import sys
 import threading
 import time
@@ -18,6 +19,24 @@ _seq = 0
 _installed = False
 _orig_stdout = sys.stdout
 _orig_stderr = sys.stderr
+
+
+_TOKEN_RE = re.compile(r"/bot[0-9]+:[A-Za-z0-9_-]+")
+
+
+class RedactFilter(logging.Filter):
+    """把 Telegram bot token 之类的 URL 凭证替换成 ***。"""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+            redacted = _TOKEN_RE.sub("/bot***", message)
+            if redacted != message:
+                record.msg = redacted
+                record.args = ()
+        except Exception:
+            pass
+        return True
 
 
 def _add(message: str, level: str = "INFO", source: str = "app") -> None:
@@ -101,11 +120,14 @@ def setup(data_dir: Path, level: str = "INFO") -> None:
     if any(isinstance(h, RingHandler) for h in root.handlers):
         return
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S")
+    redact = RedactFilter()
     ring = RingHandler()
     ring.setFormatter(fmt)
+    ring.addFilter(redact)
     root.addHandler(ring)
     console = logging.StreamHandler(_orig_stdout)
     console.setFormatter(fmt)
+    console.addFilter(redact)
     root.addHandler(console)
     log_dir = Path(data_dir) / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -113,7 +135,11 @@ def setup(data_dir: Path, level: str = "INFO") -> None:
         log_dir / "app.log", maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8"
     )
     file_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    file_handler.addFilter(redact)
     root.addHandler(file_handler)
+    # 避免 httpx 在 INFO 级别打印带 token 的 Telegram URL
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def get_logs(after: int = 0, limit: int = 500, level: str = "") -> dict:

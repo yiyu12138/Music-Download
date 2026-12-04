@@ -136,6 +136,7 @@ class Downloader:
         self.queue: asyncio.Queue[int] = asyncio.Queue()
         self.pool = WorkerPool("下载", self.queue, self._process)
         self._cancelled: set[int] = set()
+        self._notify_tasks: set[asyncio.Task] = set()
         self._http: httpx.AsyncClient | None = None
         self._closing = False
 
@@ -163,12 +164,20 @@ class Downloader:
         if queued:
             logger.info("恢复 %s 个排队任务", len(queued))
 
+    def _notify_bg(self, coro) -> None:
+        """通知走后台任务，避免网络慢的通知拖住下载工作线程。"""
+        task = asyncio.create_task(coro)
+        self._notify_tasks.add(task)
+        task.add_done_callback(self._notify_tasks.discard)
+
     async def stop(self) -> None:
         self._closing = True
         try:
             await asyncio.wait_for(self.pool.stop(), timeout=10)
         except TimeoutError:
             logger.error("下载工作者 10 秒内未退出，继续关闭")
+        if self._notify_tasks:
+            await asyncio.wait(list(self._notify_tasks), timeout=5)
         if self._http:
             await self._http.aclose()
             self._http = None
@@ -385,6 +394,8 @@ class Downloader:
             await self.tasks.set_status(task_id, "failed", error=message)
             self.publish_task(task_id, "failed", error=message)
             logger.warning("下载失败 %s：%s", task["song_name"], message)
+            if not task.get("batch_id") and not task.get("playlist_mode"):
+                self._notify_bg(self.notifier.download_failed(task["song_name"], message))
             return
         except LoginRequired as exc:
             await self.tasks.set_status(task_id, "failed", error=str(exc))
@@ -393,8 +404,10 @@ class Downloader:
             return
         except Exception as exc:
             logger.exception("解析下载链接异常：%s", exc)
-            await self.tasks.set_status(task_id, "failed", error=f"解析下载链接失败：{exc}")
+            await self.tasks.set_status(task_id, "failed", error=str(exc))
             self.publish_task(task_id, "failed", error=str(exc))
+            if not task.get("batch_id") and not task.get("playlist_mode"):
+                self._notify_bg(self.notifier.download_failed(task["song_name"], str(exc)))
             return
 
         if not info:
@@ -412,7 +425,7 @@ class Downloader:
             await self.tasks.set_status(task_id, "failed", error=error or "无法获取下载链接")
             self.publish_task(task_id, "failed", error=error)
             if not task.get("batch_id") and not task.get("playlist_mode"):
-                await self.notifier.download_failed(task["song_name"], error or "无法获取下载链接")
+                self._notify_bg(self.notifier.download_failed(task["song_name"], error or "无法获取下载链接"))
             return
 
         safe_name = re.sub(r'[\\/*?:"<>|]', "", task["song_name"]).strip().rstrip(". ")
@@ -462,17 +475,17 @@ class Downloader:
         except Exception as exc:
             self._remove_quiet(tmp_path)
             logger.exception("下载失败详情：%s", task.get("song_name"))
-            message = f"下载失败：{exc}"
+            message = str(exc) or "下载失败"
             await self.tasks.set_status(task_id, "failed", error=message)
             self.publish_task(task_id, "failed", error=message)
             logger.warning("下载失败 %s：%s", task["song_name"], exc)
             if not task.get("batch_id") and not task.get("playlist_mode"):
-                await self.notifier.download_failed(task["song_name"], message)
+                self._notify_bg(self.notifier.download_failed(task["song_name"], str(exc)))
             return
 
         await self._write_metadata(task, file_path)
         if not task.get("batch_id") and not task.get("playlist_mode"):
-            await self.notifier.download_complete(task["song_name"], info.quality, size, os.path.dirname(file_path))
+            self._notify_bg(self.notifier.download_complete(task["song_name"], info.quality, size, os.path.dirname(file_path)))
 
     async def _resolve_link(self, platform: str, task: dict) -> tuple[StreamInfo | None, str]:
         channel = download_channel(self.config)
@@ -642,4 +655,4 @@ class Downloader:
         if time.time() - float(last) < 6 * 3600:
             return
         await self.db.set_state(key, time.time())
-        await self.notifier.login_expired(self.providers.platform_name(platform), message)
+        self._notify_bg(self.notifier.login_expired(self.providers.platform_name(platform), message))

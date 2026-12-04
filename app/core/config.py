@@ -111,7 +111,7 @@ class SecurityConfig(Section):
 
 
 class AppConfig(Section):
-    version: str = "2.1.4"
+    version: str = "2.1.5"
     app: AppSection = Field(default_factory=AppSection)
     download: DownloadConfig = Field(default_factory=DownloadConfig)
     monitor: MonitorConfig = Field(default_factory=MonitorConfig)

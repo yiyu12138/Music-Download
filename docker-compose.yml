@@ -4,7 +4,7 @@ services:
       context: .
       args:
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
-    image: music-monitor:2.1.4
+    image: music-monitor:2.1.5
     container_name: music-monitor
     extra_hosts:
       - "host.docker.internal:host-gateway"
