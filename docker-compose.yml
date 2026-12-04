@@ -3,6 +3,8 @@ services:
     build: .
     image: music-monitor:2.1.0
     container_name: music-monitor
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "6696:6696"
     environment:
