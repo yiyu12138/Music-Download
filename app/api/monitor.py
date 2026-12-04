@@ -16,6 +16,10 @@ class MonitorSettingsBody(BaseModel):
     date_folder: bool | None = None
 
 
+class DownloadAllBody(BaseModel):
+    platform: str | None = None
+
+
 @router.get("")
 async def list_monitor(
     platform: str = Query(default=""), services: Services = Depends(get_services)
@@ -88,6 +92,15 @@ async def update_monitor(
     )
     updated = await services.playlists.get(playlist_row_id)
     return {"status": "success", "playlist": updated}
+
+
+@router.post("/download-all")
+async def download_all(
+    body: DownloadAllBody | None = None, services: Services = Depends(get_services)
+) -> dict:
+    """一键补齐所有监控歌单（或指定平台）。"""
+    platform = (body.platform if body else None) or None
+    return await services.monitor.backfill_all(platform)
 
 
 @router.post("/check-now")

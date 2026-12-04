@@ -7,7 +7,9 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from app.core.config import ConfigManager
 from app.core.paths import sanitize_component
@@ -72,15 +74,57 @@ def _clean(name: str) -> str:
 
 
 def _norm(name: str) -> str:
-    return re.sub(r"[,，&\s]", "", _clean(name)).lower()
+    """NFKC + 去空白/常用分隔符，避免全角字符、空格差异导致漏匹配。"""
+    text = unicodedata.normalize("NFKC", str(name if name is not None else ""))
+    text = _clean(text).lower()
+    return re.sub(r"[\s,，、&＆;；/\\|·・_]+", "", text)
+
+
+# 「歌名 - 歌手」的分隔符：ASCII 连字符要求两侧有空格，避免拆坏 Dum-Dum 这类歌名；
+# 全角/长短破折号不常见于歌名，可以直接作为分隔。
+_NAME_SPLIT = re.compile(r"\s+[-–—－]\s+|\s*[–—－]\s*")
+_ARTIST_SPLIT = re.compile(r"[,，、&＆/;；+]|\s(?:feat\.?|ft\.?|with|vs\.?|x)\s", re.IGNORECASE)
+_BRACKETS = re.compile(r"[\(（\[【].*?[\)）\]】]")
+
+
+@dataclass(frozen=True)
+class SongKey:
+    title: str
+    artists: frozenset[str]
+    full: str
+
+
+def parse_song_name(value: str) -> SongKey:
+    """把「歌名 - 歌手1、歌手2」拆成结构化 key；没有歌手时 artists 为空。"""
+    raw = str(value if value is not None else "").strip()
+    match = _NAME_SPLIT.search(raw)
+    if match:
+        title_raw, artist_raw = raw[: match.start()], raw[match.end():]
+    else:
+        title_raw, artist_raw = raw, ""
+    artists = frozenset(
+        key
+        for key in (_norm(part) for part in _ARTIST_SPLIT.split(_BRACKETS.sub(" ", artist_raw)))
+        if key
+    )
+    return SongKey(title=_norm(title_raw), artists=artists, full=_norm(raw))
 
 
 def _title_of(name: str) -> str:
-    return _norm(str(name).split(" - ")[0])
+    return parse_song_name(name).title
 
 
 def same_song_name(a: str, b: str) -> bool:
-    return _norm(a) == _norm(b)
+    """同一首歌判定（用于替换旧文件）：全名相同，或歌名相同且歌手有交集。
+
+    任何一方缺少歌手信息时不做删除判定，宁可留重复文件，也不误删另一位歌手的歌。
+    """
+    left, right = parse_song_name(a), parse_song_name(b)
+    if left.full and left.full == right.full:
+        return True
+    if not left.title or left.title != right.title:
+        return False
+    return bool(left.artists and right.artists and left.artists & right.artists)
 
 
 def quality_from_filename(filename: str) -> str:
@@ -138,28 +182,40 @@ class DirIndex:
     def __init__(self, directory: str, recursive: bool = True):
         self.directory = directory
         self.by_norm: dict[str, str] = {}
-        self.by_title: dict[str, str] = {}
+        self.by_title: dict[str, list[tuple[str, frozenset[str]]]] = {}
         for path in iter_audio_files(directory, recursive=recursive):
             stem = os.path.splitext(os.path.basename(path))[0]
-            norm = _norm(stem)
-            if norm and norm not in self.by_norm:
-                self.by_norm[norm] = path
-            title = _title_of(stem)
-            if title and title not in self.by_title:
-                self.by_title[title] = path
+            key = parse_song_name(stem)
+            if key.full and key.full not in self.by_norm:
+                self.by_norm[key.full] = path
+            if key.title:
+                self.by_title.setdefault(key.title, []).append((path, key.artists))
 
     def __len__(self) -> int:
         return len(self.by_norm)
 
     def find(self, display_name: str) -> str | None:
+        """查找本地文件：先全名精确，再歌名 + 歌手交集，最后才允许唯一歌名兜底。"""
         if not display_name:
             return None
-        target = _norm(display_name)
-        if target and target in self.by_norm:
-            return self.by_norm[target]
-        title = _title_of(display_name)
-        if len(title) >= 2 and title in self.by_title:
-            return self.by_title[title]
+        key = parse_song_name(display_name)
+        if key.full and key.full in self.by_norm:
+            return self.by_norm[key.full]
+        candidates = self.by_title.get(key.title) or []
+        if not candidates:
+            return None
+        if key.artists:
+            for path, artists in candidates:
+                if artists and artists & key.artists:
+                    return path
+            # 老文件只写了歌名、没有歌手信息：只有目录里唯一一首同名歌时才敢认
+            anonymous = [path for path, artists in candidates if not artists]
+            if len(candidates) == 1 and anonymous:
+                return anonymous[0]
+            return None
+        # 查询本身没有歌手信息（例如只按歌名搜本地）：多个同名候选时不做猜测
+        if len(candidates) == 1:
+            return candidates[0][0]
         return None
 
 

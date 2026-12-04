@@ -86,7 +86,7 @@ function paint() {
       eyebrow: `Monitor <span class="cn">歌单监控</span>`,
       title: "自动<em>监控</em>",
       sub: `<b>${all.length}</b> 个歌单在监控 · 新歌自动入库 · 上次检查 <span class="mono">${esc(fmtDateTime(Math.max(0, ...Object.values(health).map((h) => Number(h.last_check_at || 0)))))}</span>`,
-      actions: `<button class="btn btn-ghost" type="button" data-action="check-now">${icon("refresh")}全部检查</button><button class="btn btn-primary" type="button" data-action="add-monitor">${icon("plus")}添加监控</button>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="download-all">${icon("download")}一键下载全部</button><button class="btn btn-ghost" type="button" data-action="check-now">${icon("refresh")}全部检查</button><button class="btn btn-ghost" type="button" data-action="add-monitor">${icon("plus")}添加监控</button>`,
     })}
     <div class="mon-health">
       ${["qq", "netease"].map((p) => healthCard(p, health[p])).join("")}
@@ -149,7 +149,7 @@ function monRow(pl) {
     <div class="mon-check"><span>上次检查</span><b>${esc(fmtRelative(pl.last_check_at))}</b></div>
     <div class="mon-date"><label class="switch"><input type="checkbox" data-mon-date="${pl.id}" ${pl.date_folder ? "checked" : ""} aria-label="${esc(pl.title)} 按日期归档"><span class="track" aria-hidden="true"></span><span class="sw-label">按日期</span></label></div>
     <div class="mon-actions">
-      <button class="icon-btn" type="button" data-mon-download title="下载整单（已有歌曲也入队）" aria-label="下载整单 ${esc(pl.title)}">${icon("download")}</button>
+      <button class="icon-btn" type="button" data-mon-download title="补齐整个歌单（本地已有会跳过）" aria-label="补齐歌单 ${esc(pl.title)}">${icon("download")}</button>
       <button class="icon-btn" type="button" data-mon-check title="触发一次全部巡检" aria-label="立即检查 ${esc(pl.title)}">${icon("refresh")}</button>
       <button class="icon-btn" type="button" data-mon-settings aria-label="设置 ${esc(pl.title)}">${icon("sliders")}</button>
       <button class="icon-btn" type="button" data-mon-more aria-label="取消监控 ${esc(pl.title)}">${icon("more")}</button>
@@ -168,6 +168,10 @@ async function onClick(event) {
   const add = event.target.closest('[data-action="add-monitor"]');
   if (add) {
     openAddMonitor();
+    return;
+  }
+  if (event.target.closest('[data-action="download-all"]')) {
+    await downloadAll(event.target.closest("button"));
     return;
   }
   if (event.target.closest('[data-action="check-now"]')) {
@@ -189,8 +193,8 @@ async function onClick(event) {
   if (event.target.closest("[data-mon-download]")) {
     const button = event.target.closest("button");
     const ok = await confirmDialog({
-      title: "下载整单",
-      message: `把「${pl.title}」当前 ${Number(pl.track_count || 0)} 首歌曲加入下载队列？本地已存在或已在队列中的会自动跳过。`,
+      title: "补齐整个歌单",
+      message: `把「${pl.title}」当前 ${Number(pl.track_count || 0)} 首歌曲里本地缺少的加入下载队列？本地已有或已在队列中的会自动跳过。`,
       confirmText: "开始下载",
     });
     if (!ok) return;
@@ -253,6 +257,40 @@ async function onChange(event) {
   } catch (err) {
     dateSwitch.checked = !checked;
     toast(err.message, "error");
+  }
+}
+
+async function downloadAll(button) {
+  const playlists = state.monitor?.playlists || [];
+  if (!playlists.length) {
+    toast("还没有监控歌单，先添加监控", "error");
+    return;
+  }
+  const total = playlists.reduce((sum, pl) => sum + Number(pl.track_count || 0), 0);
+  const ok = await confirmDialog({
+    title: "一键下载全部",
+    message: `将检查 ${playlists.length} 个监控歌单（共 ${total} 首），把本地缺失的歌曲加入下载队列。\n本地已有或已在队列中的会自动跳过；下载完成后，之后新加进歌单的歌仍会自动下载。`,
+    confirmText: "开始下载",
+  });
+  if (!ok) return;
+  const old = button.innerHTML;
+  button.disabled = true;
+  button.innerHTML = `${icon("download")}检查中…`;
+  try {
+    const data = await api("/api/monitor/download-all", { method: "POST", body: {} });
+    toast(
+      data.message || `已加入 ${data.total_added || 0} 首，跳过 ${data.total_skipped || 0} 首`,
+      data.total_added ? "success" : "info",
+      6000,
+    );
+    await refreshTasks().catch(() => {});
+    await refreshMonitor().catch(() => {});
+    scheduleDashboardRefresh(300);
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    button.disabled = false;
+    button.innerHTML = old;
   }
 }
 

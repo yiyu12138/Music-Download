@@ -72,7 +72,7 @@ class TaskRepo:
         force: bool = False,
     ) -> int:
         now = int(time.time())
-        task_id = await self.db.execute(
+        await self.db.execute(
             """
             INSERT INTO download_tasks(
               platform, track_id, batch_id, song_name, artist, album, cover_url, duration,
@@ -112,8 +112,8 @@ class TaskRepo:
                 now,
             ),
         )
-        if task_id:
-            return task_id
+        # SQLite 的 lastrowid 在 ON CONFLICT DO UPDATE 时不可靠（可能返回上一次插入的 id），
+        # 必须按唯一键回查真实任务 id，否则会把别的任务放进下载队列。
         row = await self.db.fetchone(
             "SELECT id FROM download_tasks WHERE platform=? AND track_id=?", (platform, str(track_id))
         )

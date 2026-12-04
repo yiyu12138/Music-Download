@@ -106,52 +106,23 @@ async def download_playlist(
     platform: str, playlist_id: str, services: Services = Depends(get_services)
 ) -> dict:
     try:
-        provider = services.providers.get(platform)
+        services.providers.get(platform)
     except KeyError:
         raise HTTPException(status_code=404, detail="未知平台")
     try:
-        detail = await provider.get_playlist(playlist_id)
+        row = await services.playlists.get_by_key(platform, playlist_id)
+        result = await services.monitor.backfill_playlist(platform, playlist_id, row)
     except Exception as exc:
+        logger.warning("整单下载「%s」失败：%s", playlist_id, exc)
         raise HTTPException(status_code=502, detail=f"获取歌单失败：{exc}")
-    row = await services.playlists.get_by_key(platform, playlist_id)
-    target = (row or {}).get("download_dir") or services.library.default_playlist_dir(
-        detail.playlist.title, playlist_id
-    )
-    index = await services.library.index(target)
-    batch_id = await services.batches.create(
-        platform=platform,
-        playlist_id=(row or {}).get("id"),
-        title=detail.playlist.title,
-        source="manual",
-        total=0,
-    )
-    added = skipped = 0
-    for track in detail.tracks:
-        if index.find(track.display_name):
-            skipped += 1
-            continue
-        task_id = await services.downloader.enqueue(
-            platform,
-            track,
-            batch_id=batch_id,
-            download_dir=target,
-            playlist_mode=True,
-            date_folder=bool((row or {}).get("date_folder")),
-            title_hint=detail.playlist.title,
-            playlist_id=playlist_id,
-        )
-        if task_id:
-            added += 1
-        else:
-            skipped += 1
-    await services.batches.set_total(batch_id, added)
-    if not added:
-        await services.batches.mark_abandoned(batch_id)
     return {
         "status": "success",
-        "message": f"「{detail.playlist.title}」已加入 {added} 首，跳过 {skipped} 首（本地已有或已在队列）",
-        "added": added,
-        "skipped": skipped,
-        "dir": target,
-        "batch_id": batch_id if added else None,
+        "message": (
+            f"「{result['title']}」已加入 {result['added']} 首，"
+            f"跳过 {result['skipped']} 首（本地已有或已在队列）"
+        ),
+        "added": result["added"],
+        "skipped": result["skipped"],
+        "dir": result["dir"],
+        "batch_id": result["batch_id"],
     }

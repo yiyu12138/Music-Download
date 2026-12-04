@@ -78,8 +78,29 @@ async def test_batch_and_annotations(repos):
 def test_library_helpers(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "a" / "晴天 - 周杰伦.flac").write_bytes(b"x")
+    (tmp_path / "a" / "黄昏 - 周传雄.flac").write_bytes(b"x")
+    (tmp_path / "a" / "黄昏 - 罗文.flac").write_bytes(b"x")
+    (tmp_path / "a" / "月半小夜曲 – 李克勤.flac").write_bytes(b"x")
     index = DirIndex(str(tmp_path))
     assert index.find("晴天 - 周杰伦") is not None
     assert index.find("晴天") is not None
+    # 同名不同歌手必须各找各的，不能互相顶替
+    assert index.find("黄昏 - 周传雄").endswith("黄昏 - 周传雄.flac")
+    assert index.find("黄昏 - 罗文").endswith("黄昏 - 罗文.flac")
+    assert index.find("黄昏 - 陈奕迅") is None
+    # 只给歌名、目录里有两首同名歌时不做猜测
+    assert index.find("黄昏") is None
+    # 全角/长破折号也能拆出歌手
+    assert index.find("月半小夜曲 - 李克勤").endswith("月半小夜曲 – 李克勤.flac")
     assert human_size(1024 * 1024 * 3) == "3.0 MB"
     assert sanitize_component('a/b\\c:*?"<>|') == "abc"
+
+
+async def test_task_create_returns_real_id_after_upsert(repos):
+    _, tasks, _, _ = repos
+    first = await tasks.create(platform="qq", track_id="same", song_name="一 - 甲")
+    other = await tasks.create(platform="qq", track_id="other", song_name="二 - 乙")
+    again = await tasks.create(platform="qq", track_id="same", song_name="一 - 甲", force=True)
+    # ON CONFLICT DO UPDATE 后必须回查真实 id，不能拿 lastrowid
+    assert again == first
+    assert other != first

@@ -230,7 +230,7 @@ function sectionHTML(key) {
   }
   return `
     <section class="card cfg-card settings-section" id="settings-about">
-      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.1.5")}</span></div>
+      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.2.0")}</span></div>
       <div class="cfg-body">
         <div class="about-list">
           <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.5")}</b></div>

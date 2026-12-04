@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import time
 from typing import Any
 
@@ -77,6 +76,21 @@ class MonitorService:
 
     async def _check_platform(self, platform: str, *, force: bool = False) -> int:
         provider = self.providers.get(platform)
+        monitored = await self.playlists.monitored(platform)
+        if not monitored:
+            await self._set_health(platform, error="", failures=0)
+            return 0
+
+        now = int(time.time())
+        due = [
+            playlist
+            for playlist in monitored
+            if force or now - int(playlist.get("last_check_at") or 0) >= self.interval
+        ]
+        # 没有到期的歌单就不碰平台接口；账号检查也只在真正要巡检时做
+        if not due:
+            return 0
+
         try:
             account = await provider.account()
         except Exception as exc:
@@ -86,19 +100,10 @@ class MonitorService:
             await self._set_health(platform, error="未登录", failures=0)
             return 0
 
-        monitored = await self.playlists.monitored(platform)
-        if not monitored:
-            await self._set_health(platform, error="", failures=0)
-            return 0
-
-        now = int(time.time())
         found_total = 0
         failures = 0
         last_error = ""
-        for playlist in monitored:
-            last = playlist.get("last_check_at") or 0
-            if not force and now - last < self.interval:
-                continue
+        for playlist in due:
             try:
                 discovered = await self._check_playlist(platform, playlist)
                 found_total += discovered
@@ -120,12 +125,11 @@ class MonitorService:
         return found_total
 
     async def _check_playlist(self, platform: str, playlist: dict) -> int:
-        """检查歌单并把「歌单里有、目标目录里没有」的歌曲补齐。
+        """只下载「开始监控之后新加进歌单」的歌，老歌由用户手动一键补齐。
 
-        - 新歌：正常入队；
-        - 已知但本地缺失（包括启用监控前就存在的歌）：补入队；
-        - 已失败/已取消/等待重试/进行中的任务不重复入队，避免每轮轰炸；
-        - 记录为 completed/local_exists 但文件被删的，force 重新下载。
+        - 新歌才入队；已有任务（排队/完成/失败）不重复入队，避免每轮轰炸；
+        - 本地已有同名同歌手的文件直接跳过；
+        - 每轮把歌单当前歌曲写入 known_ids，本地已有和入队失败的新歌也不会反复判断。
         """
         provider = self.providers.get(platform)
         detail = await provider.get_playlist(playlist["platform_playlist_id"])
@@ -137,72 +141,154 @@ class MonitorService:
             playlist["title"], playlist["platform_playlist_id"]
         )
         index = await self.library.index(target)
-        task_map = await self.tasks.map_by_keys(platform, list(current))
+        task_map = await self.tasks.map_by_keys(platform, list(new_ids))
 
-        candidates: list[tuple] = []
+        candidates: list = []
         for track in detail.tracks:
+            if track.id not in new_ids:
+                continue
             if index.find(track.display_name):
                 continue
-            task = task_map.get(track.id) or {}
-            status = task.get("status")
-            if status in ("queued", "downloading", "waiting_for_retry", "failed", "cancelled"):
+            if task_map.get(track.id):
                 continue
-            force = False
-            if status in ("completed", "local_exists"):
-                # 索引可能因 30s 缓存/下载进行中而落后；任务记录的文件确实存在就不重下
-                path = task.get("file_path") or ""
-                if path and os.path.exists(path):
-                    continue
-                force = True
-            candidates.append((track, force))
+            candidates.append(track)
 
-        if not candidates:
-            removed = known - current
-            if removed:
-                await self.playlists.remove_tracks(playlist["id"], list(removed))
-                logger.info("歌单「%s」%s 首已移除，同步已知列表", playlist["title"], len(removed))
-            return 0
+        enqueued = 0
+        if candidates:
+            logger.info("歌单「%s」发现 %s 首新歌", playlist["title"], len(candidates))
+            batch_id = await self.batches.create(
+                platform=platform,
+                playlist_id=playlist["id"],
+                title=playlist["title"],
+                source="monitor",
+                total=0,
+            )
+            for track in candidates:
+                task_id = await self.downloader.enqueue(
+                    platform,
+                    track,
+                    batch_id=batch_id,
+                    download_dir=target,
+                    playlist_mode=True,
+                    date_folder=playlist["date_folder"],
+                    title_hint=playlist["title"],
+                    playlist_id=playlist["platform_playlist_id"],
+                )
+                if task_id:
+                    enqueued += 1
+            await self.batches.set_total(batch_id, enqueued)
+            if enqueued:
+                self.bus.publish(
+                    "batch.updated",
+                    {"id": batch_id, "status": "running", "title": playlist["title"], "total": enqueued},
+                )
+            else:
+                await self.batches.mark_abandoned(batch_id)
 
-        if new_ids:
-            logger.info("歌单「%s」发现 %s 首新歌", playlist["title"], len(new_ids))
-        logger.info(
-            "歌单「%s」需要补齐 %s 首（本地缺失）", playlist["title"], len(candidates)
+        await self.playlists.add_tracks(playlist["id"], list(current))
+        removed = known - current
+        if removed:
+            await self.playlists.remove_tracks(playlist["id"], list(removed))
+            logger.info("歌单「%s」%s 首已移除，同步已知列表", playlist["title"], len(removed))
+        return enqueued
+
+    async def backfill_playlist(
+        self, platform: str, playlist_id: str, playlist_row: dict | None = None
+    ) -> dict:
+        """手动补齐整个歌单：跳过本地已有与队列中的歌，并同步 known_ids。"""
+        provider = self.providers.get(platform)
+        detail = await provider.get_playlist(playlist_id)
+        row = playlist_row or await self.playlists.get_by_key(platform, playlist_id)
+        target = (row or {}).get("download_dir") or self.library.default_playlist_dir(
+            detail.playlist.title, playlist_id
         )
+        index = await self.library.index(target)
         batch_id = await self.batches.create(
             platform=platform,
-            playlist_id=playlist["id"],
-            title=playlist["title"],
-            source="monitor",
+            playlist_id=(row or {}).get("id"),
+            title=detail.playlist.title,
+            source="manual",
             total=0,
         )
-        enqueued = 0
-        for track, force in candidates:
+        added = skipped = 0
+        for track in detail.tracks:
+            if index.find(track.display_name):
+                skipped += 1
+                continue
             task_id = await self.downloader.enqueue(
                 platform,
                 track,
                 batch_id=batch_id,
                 download_dir=target,
                 playlist_mode=True,
-                date_folder=playlist["date_folder"],
-                title_hint=playlist["title"],
-                playlist_id=playlist["platform_playlist_id"],
-                force=force,
+                date_folder=bool((row or {}).get("date_folder")),
+                title_hint=detail.playlist.title,
+                playlist_id=playlist_id,
             )
             if task_id:
-                enqueued += 1
-        await self.batches.set_total(batch_id, enqueued)
-        if enqueued:
+                added += 1
+            else:
+                skipped += 1
+        await self.batches.set_total(batch_id, added)
+        if added:
             self.bus.publish(
                 "batch.updated",
-                {"id": batch_id, "status": "running", "title": playlist["title"], "total": enqueued},
+                {"id": batch_id, "status": "running", "title": detail.playlist.title, "total": added},
             )
         else:
             await self.batches.mark_abandoned(batch_id)
-        await self.playlists.add_tracks(playlist["id"], list(current))
-        removed = known - current
-        if removed:
-            await self.playlists.remove_tracks(playlist["id"], list(removed))
-        return enqueued
+        if row:
+            await self.playlists.add_tracks(row["id"], [track.id for track in detail.tracks])
+        return {
+            "platform": platform,
+            "playlist_id": playlist_id,
+            "title": detail.playlist.title,
+            "added": added,
+            "skipped": skipped,
+            "dir": target,
+            "batch_id": batch_id if added else None,
+        }
+
+    async def backfill_all(self, platform: str | None = None) -> dict:
+        """一键补齐所有监控歌单（或指定平台）。"""
+        rows = await self.playlists.monitored(platform)
+        results: list[dict] = []
+        for row in rows:
+            try:
+                item = await self.backfill_playlist(
+                    row["platform"], row["platform_playlist_id"], row
+                )
+            except Exception as exc:
+                logger.warning("一键下载「%s」失败：%s", row.get("title"), exc)
+                item = {
+                    "platform": row["platform"],
+                    "playlist_id": row["platform_playlist_id"],
+                    "title": row.get("title") or "",
+                    "added": 0,
+                    "skipped": 0,
+                    "error": str(exc),
+                    "batch_id": None,
+                }
+            results.append(item)
+
+        total_added = sum(int(item.get("added") or 0) for item in results)
+        total_skipped = sum(int(item.get("skipped") or 0) for item in results)
+        failed = [item for item in results if item.get("error")]
+        if total_added:
+            message = f"已加入 {total_added} 首，跳过 {total_skipped} 首（本地已有或已在队列）"
+            if failed:
+                message += f"；{len(failed)} 个歌单获取失败"
+        elif failed:
+            message = "；".join(f"{item['title']}：{item['error']}" for item in failed)
+        else:
+            message = f"全部已存在，跳过 {total_skipped} 首"
+        return {
+            "status": "success" if not (failed and not total_added) else "partial",
+            "message": message,
+            "playlists": results,
+            "total_added": total_added,
+            "total_skipped": total_skipped,
+        }
 
     async def settle_batches(self) -> None:
         running = await self.batches.running()
@@ -275,15 +361,21 @@ class MonitorService:
 
     async def _set_health(self, platform: str, *, error: str, failures: int) -> None:
         now = int(time.time())
+        key = f"monitor.health.{platform}"
+        try:
+            previous = await self.db.get_state(key, {}) or {}
+        except Exception:
+            previous = {}
         state = {
             "platform": platform,
             "last_check_at": now,
-            "last_success_at": 0 if error else now,
+            # 失败时保留上一次成功时间，避免「上次成功」被清零
+            "last_success_at": now if not error else int(previous.get("last_success_at") or 0),
             "consecutive_failures": failures,
             "last_error": error,
         }
         try:
-            await self.db.set_state(f"monitor.health.{platform}", state)
+            await self.db.set_state(key, state)
         except Exception:
             logger.debug("写监控心跳失败", exc_info=True)
         self.bus.publish("monitor.health", state)

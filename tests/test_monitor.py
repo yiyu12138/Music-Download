@@ -108,13 +108,13 @@ async def test_monitor_discovers_and_reports_batch(env):
     await playlists.add_tracks(row["id"], ["a"])
 
     await monitor.tick()
-    # 目标目录为空：旧歌同样需要补齐，不只下载新歌
-    assert [call[0] for call in downloader.calls] == ["a", "b"]
+    # 增量模式：a 已在 known_ids（老歌），不会自动补；只下新歌 b
+    assert [call[0] for call in downloader.calls] == ["b"]
     assert await playlists.known_ids(row["id"]) == {"a", "b"}
 
     batch = (await batches.running())[0]
     batch_tasks = await tasks.batch_tasks(batch["id"])
-    assert len(batch_tasks) == 2
+    assert len(batch_tasks) == 1
     for task in batch_tasks:
         await tasks.set_status(task["id"], "completed", quality="FLAC")
 
@@ -124,9 +124,9 @@ async def test_monitor_discovers_and_reports_batch(env):
     await monitor.settle_batches()
     assert len(notifier.reports) == 1
     report = notifier.reports[0]
-    assert report["batch_count"] == 2
-    assert [e["label"] for e in report["entries"]] == ["旧歌 - 歌手", "新歌 - 歌手"]
-    assert [e["status"] for e in report["entries"]] == ["completed", "completed"]
+    assert report["batch_count"] == 1
+    assert [e["label"] for e in report["entries"]] == ["新歌 - 歌手"]
+    assert [e["status"] for e in report["entries"]] == ["completed"]
 
 
 async def test_monitor_skips_present_files_and_failed_tasks(env, tmp_path):
@@ -195,3 +195,38 @@ async def test_monitor_failure_does_not_kill_loop(env):
     await monitor.tick()
     health = await monitor.health()
     assert health["qq"]["consecutive_failures"] == 0
+
+
+async def test_monitor_same_title_different_artist_is_new(env, tmp_path):
+    monitor, provider, playlists, tasks, batches, notifier, downloader = env
+    provider.tracks = [
+        Track(id="a", name="黄昏", artists=["周传雄"]),
+        Track(id="b", name="黄昏", artists=["罗文"]),
+    ]
+    row = await playlists.upsert("qq", "201", "我喜欢")
+    await playlists.set_monitored(row["id"], True)
+    await playlists.add_tracks(row["id"], ["a"])  # a 是监控前就有的老歌
+    lib = tmp_path / "dupe-lib"
+    lib.mkdir()
+    (lib / "黄昏 - 周传雄.flac").write_bytes(b"fake")
+    await playlists.update_settings(row["id"], download_dir=str(lib))
+
+    await monitor.tick()
+    # 目录里已有周传雄，但罗文是新歌，必须下载
+    assert [call[0] for call in downloader.calls] == ["b"]
+
+
+async def test_backfill_downloads_missing_and_syncs_known(env, tmp_path):
+    monitor, provider, playlists, tasks, batches, notifier, downloader = env
+    row = await playlists.upsert("qq", "201", "我喜欢")
+    await playlists.set_monitored(row["id"], True)
+    lib = tmp_path / "backfill-lib"
+    lib.mkdir()
+    (lib / "旧歌 - 歌手.flac").write_bytes(b"fake")
+    await playlists.update_settings(row["id"], download_dir=str(lib))
+
+    result = await monitor.backfill_playlist("qq", "201")
+    assert result["added"] == 1
+    assert result["skipped"] == 1
+    assert [call[0] for call in downloader.calls] == ["b"]
+    assert await playlists.known_ids(row["id"]) == {"a", "b"}
