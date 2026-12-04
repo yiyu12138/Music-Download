@@ -88,7 +88,7 @@ function tasksForTab() {
 function paint() {
   if (!rootRef) return;
   if (loadError && !state.tasks.length) {
-    rootRef.innerHTML = `${pageHead({ eyebrow: "Downloads 下载任务", title: "正在入库的<em>唱片</em>" })}${errorBlock(loadError)}`;
+    rootRef.innerHTML = `${pageHead({ eyebrow: "Downloads 下载任务", title: "下载<em>任务</em>" })}${errorBlock(loadError)}`;
     rootRef.querySelector("[data-retry]")?.addEventListener("click", () => render(rootRef));
     return;
   }
@@ -96,7 +96,7 @@ function paint() {
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Downloads <span class="cn">下载任务</span>`,
-      title: "正在入库的<em>唱片</em>",
+      title: "下载<em>任务</em>",
       sub: `<b>${counts.active}</b> 首进行中 · <b>${counts.waiting}</b> 首等待重试 · 已入库 <b>${counts.completed}</b> 首 · 失败 <b>${counts.failed}</b> 首`,
       actions: `<button class="btn btn-ghost" type="button" data-action="retry-failed" ${counts.failed ? "" : "disabled"}>${icon("refresh")}重试全部失败</button><button class="btn btn-ghost" type="button" data-action="clear-finished">${icon("trash")}清理已完成</button>`,
     })}

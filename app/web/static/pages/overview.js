@@ -37,7 +37,7 @@ export async function render(root) {
   try {
     await refreshDashboard();
   } catch (err) {
-    root.innerHTML = `${pageHead({ eyebrow: "Overview 总览", title: "今晚的<em>唱片架</em>" })}${errorBlock(err)}`;
+    root.innerHTML = `${pageHead({ eyebrow: "Overview 总览", title: "音乐<em>资料库</em>" })}${errorBlock(err)}`;
     root.querySelector("[data-retry]")?.addEventListener("click", () => render(root));
     return;
   }
@@ -76,7 +76,7 @@ function paint() {
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Overview <span class="cn">总览</span>`,
-      title: "今晚的<em>唱片架</em>",
+      title: "音乐<em>资料库</em>",
       sub: `<b>${Number(d.monitor?.count || 0)}</b> 个歌单在听 · 队列 <b>${active}</b> 首 · 已入库 <b>${completed}</b> 首 · 曲库 <b>${Number(d.library_count || 0)}</b> 首`,
       actions: `
         <a class="btn btn-ghost" href="#/monitor">${icon("plus")}添加监控</a>

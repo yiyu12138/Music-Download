@@ -108,13 +108,15 @@ async def test_monitor_discovers_and_reports_batch(env):
     await playlists.add_tracks(row["id"], ["a"])
 
     await monitor.tick()
-    assert [call[0] for call in downloader.calls] == ["b"]
+    # 目标目录为空：旧歌同样需要补齐，不只下载新歌
+    assert [call[0] for call in downloader.calls] == ["a", "b"]
     assert await playlists.known_ids(row["id"]) == {"a", "b"}
 
     batch = (await batches.running())[0]
     batch_tasks = await tasks.batch_tasks(batch["id"])
-    assert len(batch_tasks) == 1
-    await tasks.set_status(batch_tasks[0]["id"], "completed", quality="FLAC")
+    assert len(batch_tasks) == 2
+    for task in batch_tasks:
+        await tasks.set_status(task["id"], "completed", quality="FLAC")
 
     # 另一条不属于本批的失败任务不能计入本次汇报
     await tasks.create(platform="qq", track_id="z", song_name="别的歌")
@@ -122,9 +124,39 @@ async def test_monitor_discovers_and_reports_batch(env):
     await monitor.settle_batches()
     assert len(notifier.reports) == 1
     report = notifier.reports[0]
-    assert report["batch_count"] == 1
-    assert [e["label"] for e in report["entries"]] == ["新歌 - 歌手"]
-    assert report["entries"][0]["status"] == "completed"
+    assert report["batch_count"] == 2
+    assert [e["label"] for e in report["entries"]] == ["旧歌 - 歌手", "新歌 - 歌手"]
+    assert [e["status"] for e in report["entries"]] == ["completed", "completed"]
+
+
+async def test_monitor_skips_present_files_and_failed_tasks(env, tmp_path):
+    monitor, provider, playlists, tasks, batches, notifier, downloader = env
+    row = await playlists.upsert("qq", "201", "我喜欢")
+    await playlists.set_monitored(row["id"], True)
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    (lib / "旧歌 - 歌手.flac").write_bytes(b"fake")
+    await playlists.update_settings(row["id"], download_dir=str(lib))
+
+    # b 曾经失败过：不要每轮重复入队
+    task_id = await tasks.create(platform="qq", track_id="b", song_name="新歌 - 歌手")
+    await tasks.set_status(task_id, "failed", error="网络错误")
+
+    await monitor.tick()
+    assert downloader.calls == []
+
+
+async def test_monitor_queues_missing_but_skips_present(env, tmp_path):
+    monitor, provider, playlists, tasks, batches, notifier, downloader = env
+    row = await playlists.upsert("qq", "202", "我喜欢")
+    await playlists.set_monitored(row["id"], True)
+    lib = tmp_path / "lib2"
+    lib.mkdir()
+    (lib / "旧歌 - 歌手.flac").write_bytes(b"fake")
+    await playlists.update_settings(row["id"], download_dir=str(lib))
+
+    await monitor.tick()
+    assert [call[0] for call in downloader.calls] == ["b"]
 
 
 async def test_monitor_failure_does_not_kill_loop(env):

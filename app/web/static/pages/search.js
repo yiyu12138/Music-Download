@@ -53,7 +53,7 @@ function paint() {
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Search <span class="cn">搜索</span>`,
-      title: "找一张<em>想听的唱片</em>",
+      title: "搜索<em>音乐</em>",
       sub: "平台切换、试听、单曲下载；本地已存在会被直接标注，不会重复下载。",
       actions: `<a class="btn btn-ghost" href="#/discover">${icon("spark")}去发现</a>`,
     })}

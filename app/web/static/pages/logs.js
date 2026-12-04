@@ -55,7 +55,7 @@ function paint() {
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Logs <span class="cn">运行日志</span>`,
-      title: "店里的<em>监控录像</em>",
+      title: "运行<em>日志</em>",
       sub: `保留最近 5000 条 · 每 2.5 秒增量轮询 · <span id="log-count">${logs.length} 条</span>`,
       actions: `<button class="btn btn-ghost" type="button" data-log-action="refresh">${icon("refresh")}刷新</button><button class="btn btn-ghost" type="button" data-log-action="clear">${icon("trash")}清空</button>`,
     })}

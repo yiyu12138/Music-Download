@@ -32,6 +32,27 @@ from app.core.paths import data_dir
 
 logger = logging.getLogger(__name__)
 WEB_DIR = Path(os.environ.get("MM_WEB_DIR") or (Path(__file__).parent / "web")).resolve()
+LEGACY_PREFIX = "/app/music-monitor"
+
+
+class PrefixMiddleware:
+    """兼容旧 fpk/桌面入口的 /app/music-monitor/ 前缀（Docker 也生效）。"""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") in ("http", "websocket"):
+            path = scope.get("path", "")
+            if path == LEGACY_PREFIX or path.startswith(LEGACY_PREFIX + "/"):
+                scope["path"] = path[len(LEGACY_PREFIX):] or "/"
+                raw = scope.get("raw_path")
+                prefix = LEGACY_PREFIX.encode()
+                if raw and (raw == prefix or raw.startswith(prefix + b"/")):
+                    scope["raw_path"] = raw[len(prefix):] or b"/"
+        await self.app(scope, receive, send)
+
+
 def create_app(base_dir: Path | None = None) -> FastAPI:
     # 下载文件默认 644，保证 NAS 用户能在文件管理器里读取
     os.umask(0o022)
@@ -51,6 +72,7 @@ def create_app(base_dir: Path | None = None) -> FastAPI:
             logger.info("Music Monitor 已关闭")
 
     app = FastAPI(title="Music Monitor", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_middleware(PrefixMiddleware)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

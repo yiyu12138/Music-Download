@@ -119,20 +119,48 @@ class MonitorService:
         return found_total
 
     async def _check_playlist(self, platform: str, playlist: dict) -> int:
+        """检查歌单并把「歌单里有、目标目录里没有」的歌曲补齐。
+
+        - 新歌：正常入队；
+        - 已知但本地缺失（包括启用监控前就存在的歌）：补入队；
+        - 已失败/已取消/等待重试/进行中的任务不重复入队，避免每轮轰炸；
+        - 记录为 completed/local_exists 但文件被删的，force 重新下载。
+        """
         provider = self.providers.get(platform)
         detail = await provider.get_playlist(playlist["platform_playlist_id"])
         current = {track.id for track in detail.tracks}
         known = await self.playlists.known_ids(playlist["id"])
         new_ids = current - known
-        if not new_ids:
+
+        target = playlist["download_dir"] or self.library.default_playlist_dir(
+            playlist["title"], playlist["platform_playlist_id"]
+        )
+        index = await self.library.index(target)
+        task_map = await self.tasks.map_by_keys(platform, list(current))
+
+        candidates: list[tuple] = []
+        for track in detail.tracks:
+            if index.find(track.display_name):
+                continue
+            task = task_map.get(track.id) or {}
+            status = task.get("status")
+            if status in ("queued", "downloading", "waiting_for_retry", "failed", "cancelled"):
+                continue
+            force = status in ("completed", "local_exists")
+            candidates.append((track, force))
+
+        if not candidates:
             removed = known - current
             if removed:
                 await self.playlists.remove_tracks(playlist["id"], list(removed))
                 logger.info("歌单「%s」%s 首已移除，同步已知列表", playlist["title"], len(removed))
             return 0
 
-        new_tracks = [track for track in detail.tracks if track.id in new_ids]
-        logger.info("歌单「%s」发现 %s 首新歌", playlist["title"], len(new_tracks))
+        if new_ids:
+            logger.info("歌单「%s」发现 %s 首新歌", playlist["title"], len(new_ids))
+        logger.info(
+            "歌单「%s」需要补齐 %s 首（本地缺失）", playlist["title"], len(candidates)
+        )
         batch_id = await self.batches.create(
             platform=platform,
             playlist_id=playlist["id"],
@@ -140,11 +168,8 @@ class MonitorService:
             source="monitor",
             total=0,
         )
-        target = playlist["download_dir"] or self.library.default_playlist_dir(
-            playlist["title"], playlist["platform_playlist_id"]
-        )
         enqueued = 0
-        for track in new_tracks:
+        for track, force in candidates:
             task_id = await self.downloader.enqueue(
                 platform,
                 track,
@@ -154,14 +179,18 @@ class MonitorService:
                 date_folder=playlist["date_folder"],
                 title_hint=playlist["title"],
                 playlist_id=playlist["platform_playlist_id"],
+                force=force,
             )
             if task_id:
                 enqueued += 1
         await self.batches.set_total(batch_id, enqueued)
-        self.bus.publish(
-            "batch.updated",
-            {"id": batch_id, "status": "running", "title": playlist["title"], "total": enqueued},
-        )
+        if enqueued:
+            self.bus.publish(
+                "batch.updated",
+                {"id": batch_id, "status": "running", "title": playlist["title"], "total": enqueued},
+            )
+        else:
+            await self.batches.mark_abandoned(batch_id)
         await self.playlists.add_tracks(playlist["id"], list(current))
         removed = known - current
         if removed:

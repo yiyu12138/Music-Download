@@ -13,7 +13,7 @@ import {
   state,
   toast,
 } from "../core.js";
-import { refreshAccounts, refreshRecommendations, refreshTasks } from "../data.js";
+import { refreshAccounts, refreshRecommendations } from "../data.js";
 import { openPlatformLogin } from "../platform-login.js";
 import { playTrack } from "../player.js";
 import {
@@ -40,7 +40,7 @@ export async function render(root, query = {}) {
   root.innerHTML = `
     ${pageHead({
       eyebrow: `Discover <span class="cn">MusicRadar</span>`,
-      title: "为你找的<em>下一张唱片</em>",
+      title: "为你<em>推荐</em>",
       sub: "以最近入库的歌曲为种子，叠加平台每日推荐与相似歌曲；已入库、已在队列的会自动过滤。",
       actions: `<button class="btn btn-primary" type="button" data-rec-refresh>${icon("refresh")}换一批</button>`,
     })}
@@ -141,7 +141,6 @@ function cardHTML(item, index) {
       </div>
       <div class="rec-actions">
         <button class="btn btn-ghost" type="button" data-rec-action="play" data-index="${index}" ${track.playable === false ? "disabled" : ""}>${icon("play")}试听</button>
-        <button class="btn btn-heart ${item.__liked ? "is-liked" : ""}" type="button" data-rec-action="like" data-index="${index}" ${item.__liked ? "disabled" : ""}>${icon("heart")}${item.__liked ? "已喜欢" : "喜欢"}</button>
         <button class="btn ${local ? "btn-ghost" : "btn-primary"}" type="button" data-rec-action="download" data-index="${index}" ${local || queued ? "disabled" : ""}>${local ? "已存在" : queued ? "已入队" : `${icon("download")}下载`}</button>
       </div>
       ${stateLabel ? `<div class="rec-status">${icon("check")}<span>${esc(local ? "本地已存在，已跳过" : queued ? "已加入下载队列" : stateLabel)}</span></div>` : ""}
@@ -193,27 +192,6 @@ async function onClick(event) {
     if (!item) return;
     if (action.dataset.recAction === "play") {
       playTrack(item.track, item.platform, items, index);
-      return;
-    }
-    if (action.dataset.recAction === "like") {
-      action.disabled = true;
-      const old = action.innerHTML;
-      action.innerHTML = `${icon("refresh")}收藏中…`;
-      try {
-        const data = await api(`/api/tracks/${item.platform}/${encodeURIComponent(item.track.id)}/like`, {
-          method: "POST",
-          body: { track: item.track },
-        });
-        item.__liked = true;
-        item.__status = data.download_status === "local_exists" ? "local_exists" : "queued";
-        toast(data.message || "已收藏到平台「我喜欢」", "success");
-        paint();
-        await refreshTasks().catch(() => {});
-      } catch (err) {
-        toast(err.message, "error");
-        action.disabled = false;
-        action.innerHTML = old;
-      }
       return;
     }
     if (action.dataset.recAction === "download") {

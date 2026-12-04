@@ -73,7 +73,7 @@ function paint() {
   if (!rootRef) return;
   const data = state.monitor;
   if (!data) {
-    rootRef.innerHTML = `${pageHead({ eyebrow: "Monitor 歌单监控", title: "正在听的<em>唱片</em>" })}${errorBlock(loadError || new Error("没有读到监控数据"))}`;
+    rootRef.innerHTML = `${pageHead({ eyebrow: "Monitor 歌单监控", title: "自动<em>监控</em>" })}${errorBlock(loadError || new Error("没有读到监控数据"))}`;
     rootRef.querySelector("[data-retry]")?.addEventListener("click", () => render(rootRef));
     return;
   }
@@ -84,7 +84,7 @@ function paint() {
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Monitor <span class="cn">歌单监控</span>`,
-      title: "正在听的<em>唱片</em>",
+      title: "自动<em>监控</em>",
       sub: `<b>${all.length}</b> 个歌单在监控 · 新歌自动入库 · 上次检查 <span class="mono">${esc(fmtDateTime(Math.max(0, ...Object.values(health).map((h) => Number(h.last_check_at || 0)))))}</span>`,
       actions: `<button class="btn btn-ghost" type="button" data-action="check-now">${icon("refresh")}全部检查</button><button class="btn btn-primary" type="button" data-action="add-monitor">${icon("plus")}添加监控</button>`,
     })}

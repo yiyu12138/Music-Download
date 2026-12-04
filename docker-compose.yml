@@ -1,7 +1,7 @@
 services:
   music-monitor:
     build: .
-    image: music-monitor:2.1.0
+    image: music-monitor:2.1.2
     container_name: music-monitor
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -121,6 +121,7 @@ export function playTaskFile(task) {
   playerState().track = playerState().queue[0].track;
   playerState().platform = task.platform;
   playerState().quality = task.quality || "";
+  playerState().liked = false;
   playerState().loading = false;
   playerState().error = "";
   const src = task.file_url ? withBase(task.file_url) : task.file_path || "";
@@ -140,6 +141,7 @@ async function loadCurrent() {
   if (!entry) return;
   p.track = entry.track;
   p.platform = entry.platform;
+  p.liked = false;
   p.loading = true;
   p.error = "";
   p.quality = entry.track?.quality || "";
@@ -267,7 +269,7 @@ export function openFull(open = true) {
   node.innerHTML = fullHTML();
 }
 
-function onPlayerClick(event) {
+async function onPlayerClick(event) {
   const button = event.target.closest("[data-player-action]");
   if (!button) return;
   const action = button.dataset.playerAction;
@@ -276,6 +278,7 @@ function onPlayerClick(event) {
   else if (action === "prev") prev();
   else if (action === "mute") toggleMute();
   else if (action === "close") closePlayer();
+  else if (action === "like") await likeCurrent(button);
   else if (action === "open-full") openFull(true);
   else if (action === "close-full") openFull(false);
   else if (action === "queue-play") {
@@ -320,6 +323,44 @@ function updateProgress() {
   });
 }
 
+function trackPayload() {
+  const p = playerState();
+  const t = p.track || {};
+  if (!t.id && !t.name) return {};
+  return {
+    track: {
+      id: t.id || "",
+      name: t.name || t.song_name || "",
+      artists: Array.isArray(t.artists) ? t.artists : t.artist_text ? [t.artist_text] : [],
+      album: t.album || "",
+      cover: t.cover || t.cover_url || "",
+      duration: Number(t.duration || t.interval || 0),
+    },
+  };
+}
+
+async function likeCurrent(button) {
+  const p = playerState();
+  if (!p.track || !p.platform) {
+    toast("当前没有可收藏的歌曲", "warn");
+    return;
+  }
+  if (p.liked) return;
+  if (button) button.disabled = true;
+  try {
+    const data = await api(`/api/tracks/${p.platform}/${encodeURIComponent(p.track.id)}/like`, {
+      method: "POST",
+      body: trackPayload(),
+    });
+    p.liked = true;
+    toast(data.message || "已收藏到平台「我喜欢」", "success");
+    updateAll();
+  } catch (err) {
+    toast(err.message, "error");
+    if (button) button.disabled = false;
+  }
+}
+
 function desktopHTML() {
   const p = playerState();
   const { name, artist } = currentLabel();
@@ -343,6 +384,7 @@ function desktopHTML() {
     </div>
     <div class="player-right">
       ${p.quality ? `<span class="badge badge--hi">${esc(p.quality)}</span>` : ""}
+      <button class="icon-btn player-like ${p.liked ? "is-liked" : ""}" type="button" data-player-action="like" aria-label="${p.liked ? "已收藏到平台「我喜欢」" : "收藏到平台「我喜欢」"}" title="${p.liked ? "已喜欢" : "喜欢"}" ${p.track ? "" : "disabled"}>${icon("heart")}</button>
       <button class="icon-btn" type="button" data-player-action="mute" aria-label="${p.muted ? "取消静音" : "静音"}">${icon(p.muted ? "volume-x" : "volume")}</button>
       <input class="player-volume" type="range" min="0" max="1" step="0.01" value="${p.volume}" data-player-volume aria-label="音量">
       <button class="icon-btn" type="button" data-player-action="close" aria-label="关闭播放条" ${p.track ? "" : "disabled"}>${icon("x")}</button>
@@ -410,6 +452,7 @@ function fullHTML() {
       </div>
     </div>
     <div class="mp-actions">
+      <button type="button" class="player-like ${p.liked ? "is-liked" : ""}" data-player-action="like" ${p.track ? "" : "disabled"}>${icon("heart")}${p.liked ? "已喜欢" : "喜欢"}</button>
       <button type="button" data-player-action="mute">${icon(p.muted ? "volume-x" : "volume")}${p.muted ? "取消静音" : "静音"}</button>
       <button type="button" data-player-action="close-full">${icon("chevron-down")}收起</button>
     </div>`;
