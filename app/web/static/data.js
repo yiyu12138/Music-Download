@@ -6,6 +6,7 @@ import {
   state,
   syncClock,
   toast,
+  withBase,
 } from "./core.js";
 
 let sseGen = 0;
@@ -180,7 +181,7 @@ export function startSSE() {
   const connect = async () => {
     if (gen !== sseGen || controller.signal.aborted) return;
     try {
-      const res = await fetch("/api/events", {
+      const res = await fetch(withBase("/api/events"), {
         credentials: "same-origin",
         headers: { Accept: "text/event-stream", "Cache-Control": "no-cache" },
         signal: controller.signal,

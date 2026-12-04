@@ -9,6 +9,7 @@ import {
   platformName,
   state,
   toast,
+  withBase,
 } from "./core.js";
 import { splitSong } from "./ui.js";
 
@@ -122,7 +123,7 @@ export function playTaskFile(task) {
   playerState().quality = task.quality || "";
   playerState().loading = false;
   playerState().error = "";
-  const src = task.file_url || task.file_path || "";
+  const src = task.file_url ? withBase(task.file_url) : task.file_path || "";
   if (!src) {
     toast("这个任务没有可播放的本地文件", "warn");
     return;
@@ -146,14 +147,14 @@ async function loadCurrent() {
   const el = ensureAudio();
   try {
     if (entry.fileUrl) {
-      el.src = entry.fileUrl;
+      el.src = withBase(entry.fileUrl);
     } else {
       if (!entry.track?.id) throw new Error("缺少歌曲 ID");
       if (entry.track.playable === false) throw new Error("当前账号不可试听这首歌");
       const info = await api(`/api/player/${encodeURIComponent(entry.platform)}/${encodeURIComponent(entry.track.id)}`);
       if (!info?.url) throw new Error("后端未返回播放地址");
       p.quality = info.quality || p.quality;
-      el.src = info.url;
+      el.src = withBase(info.url);
     }
     await el.play();
     p.playing = true;

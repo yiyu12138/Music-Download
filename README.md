@@ -2,16 +2,16 @@
 
 自托管的**音乐歌单监控下载器**：同时支持 **QQ 音乐**与**网易云音乐**，监控歌单里的新歌并自动按账号可用的最高音质下载；支持洛雪（LX Music）自定义下载源、标签/封面/歌词写入、批次汇总通知，以及飞牛 fnOS 原生与 Docker 两种部署方式。
 
-> v2.0.2 重构版。功能基线来自 Music-monitor v1.3.10，重写了数据层、任务/监控/通知核心与鉴权，修复了「应用在跑但监控死了」「半成品被当成已下载」「状态文件写坏」「取消退不出」等历史问题。
+> v2.0.3 重构版。功能基线来自 Music-monitor v1.3.10，重写了数据层、任务/监控/通知核心与鉴权，修复了「应用在跑但监控死了」「半成品被当成已下载」「状态文件写坏」「取消退不出」等历史问题。
 
 ## 下载
 
-- **fnOS fpk（x86，未签名）**：[music-monitor-2.0.2-fnos-x86-unsigned.fpk](../../releases/download/v2.0.2/music-monitor-2.0.2-fnos-x86-unsigned.fpk)
-  - SHA-256：`1742b2518fa8b532849736d947bb3eced1d1eb6af6ab162e195c21ecd177c027`
+- **fnOS fpk（x86，未签名）**：[music-monitor-2.0.3-fnos-x86-unsigned.fpk](../../releases/download/v2.0.3/music-monitor-2.0.3-fnos-x86-unsigned.fpk)
+  - SHA-256：`c1657c2f7a9026bd59385229d52da46096fcd9117ccff80e46e3e5394be25929`
   - 前置：应用中心安装 Python 3.12；应用中心 → 手动安装 fpk
-  - 安装后飞牛桌面会出现「音乐监控」图标，点击直接在桌面窗口打开（`ui/config` + `desktop_applaunchname`）
+  - 安装后飞牛桌面会出现「音乐监控」图标；已使用 `micro_app` + `app.sock` 网关，点击在飞牛桌面内嵌窗口打开（不再新开浏览器标签）
   - 当前构建机没有 fnOS 开发者证书，所以是未签名本地调试包；正式分发请配置 `fnpack cert` 后执行 `./fpk/build.sh`
-- **Docker / 源码**：见下方「快速开始」；完整更新说明见 [Releases](../../releases/tag/v2.0.2)
+- **Docker / 源码**：见下方「快速开始」；完整更新说明见 [Releases](../../releases/tag/v2.0.3)
 
 ## 功能
 

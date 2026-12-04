@@ -13,6 +13,7 @@ import {
   statusMeta,
   statusTag,
   now,
+  withBase,
 } from "./core.js";
 
 export function pageHead({ eyebrow = "", title = "", sub = "", actions = "", cls = "" }) {
@@ -102,7 +103,7 @@ export function taskRow(task, { actions = true } = {}) {
     ? `
       ${["queued", "downloading"].includes(task.status) ? `<button class="icon-btn danger" type="button" data-task-action="cancel" data-task-id="${task.id}" aria-label="取消 ${esc(name)}">${icon("x")}</button>` : ""}
       ${["failed", "cancelled", "waiting_for_retry"].includes(task.status) ? `<button class="icon-btn" type="button" data-task-action="retry" data-task-id="${task.id}" aria-label="重试 ${esc(name)}">${icon("refresh")}</button>` : ""}
-      ${task.file_url ? `<a class="icon-btn" href="${esc(task.file_url)}" download aria-label="下载文件 ${esc(name)}">${icon("download-file")}</a>` : ""}
+      ${task.file_url ? `<a class="icon-btn" href="${esc(withBase(task.file_url))}" download aria-label="下载文件 ${esc(name)}">${icon("download-file")}</a>` : ""}
       ${["completed", "local_exists", "failed", "cancelled"].includes(task.status) ? `<button class="icon-btn" type="button" data-task-action="remove" data-task-id="${task.id}" aria-label="移除任务 ${esc(name)}">${icon("trash")}</button>` : ""}
     `
     : "";

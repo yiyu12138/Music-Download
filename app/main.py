@@ -32,6 +32,28 @@ from app.core.paths import data_dir
 
 logger = logging.getLogger(__name__)
 WEB_DIR = Path(__file__).parent / "web"
+GATEWAY_PREFIX = "/app/music-monitor"
+
+
+class PrefixMiddleware:
+    """fnOS 桌面网关会把 /app/music-monitor/... 转发到 app.sock；这里剥掉前缀，
+    同时保留 root_path，保证静态资源与 API 都能复用同一套路由。"""
+
+    def __init__(self, app, prefix: str = GATEWAY_PREFIX):
+        self.app = app
+        self.prefix = prefix
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") in ("http", "websocket"):
+            path = scope.get("path", "")
+            if path == self.prefix or path.startswith(self.prefix + "/"):
+                # 注意：不能设置 root_path，StaticFiles 会把它拼进文件路径导致 404
+                scope["path"] = path[len(self.prefix):] or "/"
+                raw = scope.get("raw_path")
+                prefix_bytes = self.prefix.encode()
+                if raw and (raw == prefix_bytes or raw.startswith(prefix_bytes + b"/")):
+                    scope["raw_path"] = raw[len(prefix_bytes):] or b"/"
+        await self.app(scope, receive, send)
 
 
 def create_app(base_dir: Path | None = None) -> FastAPI:
@@ -51,6 +73,7 @@ def create_app(base_dir: Path | None = None) -> FastAPI:
             logger.info("Music Monitor 已关闭")
 
     app = FastAPI(title="Music Monitor", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_middleware(PrefixMiddleware)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

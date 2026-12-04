@@ -8,6 +8,8 @@ VAR_DIR="${TRIM_PKGVAR:-/var/apps/music-monitor/var}"
 ETC_DIR="${TRIM_PKGETC:-/var/apps/music-monitor/etc}"
 DATA_DIR="$VAR_DIR/data"
 PID_FILE="$VAR_DIR/app.pid"
+PROXY_PID_FILE="$VAR_DIR/proxy.pid"
+SOCKET="$APP_DIR/app.sock"
 LOG_FILE="$VAR_DIR/info.log"
 CODE_DIR="$APP_DIR"
 PYTHON="/var/apps/python312/target/bin/python3"
@@ -20,12 +22,30 @@ log_msg() {
   echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"
 }
 
-is_running() {
+pid_alive() {
+  [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null
+}
+
+app_pid() {
   [ -f "$PID_FILE" ] || return 1
+  head -n 1 "$PID_FILE" | tr -d '[:space:]'
+}
+
+proxy_pid() {
+  [ -f "$PROXY_PID_FILE" ] || return 1
+  head -n 1 "$PROXY_PID_FILE" | tr -d '[:space:]'
+}
+
+is_running() {
   local pid
-  pid=$(head -n 1 "$PID_FILE" | tr -d '[:space:]')
-  [ -n "$pid" ] || return 1
-  kill -0 "$pid" 2>/dev/null
+  pid=$(app_pid 2>/dev/null) || return 1
+  pid_alive "$pid"
+}
+
+proxy_running() {
+  local pid
+  pid=$(proxy_pid 2>/dev/null) || return 1
+  pid_alive "$pid" && [ -S "$SOCKET" ]
 }
 
 music_dir() {
@@ -40,8 +60,34 @@ music_dir() {
   printf '%s' "/vol1/1000/music"
 }
 
+start_proxy() {
+  local i=0
+  rm -f "$SOCKET"
+  log_msg "starting gateway socket proxy: $SOCKET -> 127.0.0.1:$PORT"
+  PYTHONPATH="$CODE_DIR:$CODE_DIR/vendor" PYTHONUNBUFFERED=1 \
+    nohup "$PYTHON" -m app.uds_proxy "$SOCKET" 127.0.0.1 "$PORT" >> "$LOG_FILE" 2>&1 &
+  printf '%s' "$!" > "$PROXY_PID_FILE"
+  while [ $i -lt 20 ]; do
+    if proxy_running; then
+      chmod 666 "$SOCKET" 2>/dev/null || true
+      log_msg "gateway socket ready"
+      return 0
+    fi
+    if ! pid_alive "$(proxy_pid 2>/dev/null)"; then
+      log_msg "gateway proxy exited during startup"
+      rm -f "$PROXY_PID_FILE"
+      return 1
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  log_msg "gateway socket timeout"
+  rm -f "$PROXY_PID_FILE" "$SOCKET"
+  return 1
+}
+
 start_process() {
-  if is_running; then
+  if is_running && proxy_running; then
     return 0
   fi
   if [ ! -x "$PYTHON" ]; then
@@ -58,6 +104,10 @@ start_process() {
   music=$(music_dir)
   mkdir -p "$music" 2>/dev/null || log_msg "music dir not writable: $music"
   chmod 755 "$music" 2>/dev/null
+
+  # 清理上次异常退出留下的进程/套接字
+  stop_process >/dev/null 2>&1 || true
+  rm -f "$SOCKET"
 
   log_msg "starting: port=$PORT data=$DATA_DIR music=$music"
   cd "$CODE_DIR" || return 1
@@ -85,7 +135,12 @@ port = sys.argv[1]
 urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=1)
 PY
     then
-      log_msg "started pid=$pid"
+      log_msg "uvicorn started pid=$pid"
+      if ! start_proxy; then
+        echo "桌面网关 Socket 启动失败，请查看日志：$LOG_FILE" > "$TMPLOG"
+        stop_process >/dev/null 2>&1 || true
+        return 1
+      fi
       return 0
     fi
     sleep 1
@@ -93,24 +148,38 @@ PY
   done
   echo "启动超时，请查看日志：$LOG_FILE" > "$TMPLOG"
   log_msg "startup timeout"
+  stop_process >/dev/null 2>&1 || true
   return 1
 }
 
 stop_process() {
-  if ! is_running; then
+  local pid ppid
+  ppid=$(proxy_pid 2>/dev/null) || ppid=""
+  if pid_alive "$ppid"; then
+    log_msg "stopping gateway proxy pid=$ppid"
+    kill -TERM "$ppid" 2>/dev/null
+    local j=0
+    while pid_alive "$ppid" && [ $j -lt 5 ]; do
+      sleep 1
+      j=$((j + 1))
+    done
+    pid_alive "$ppid" && kill -KILL "$ppid" 2>/dev/null
+  fi
+  rm -f "$PROXY_PID_FILE" "$SOCKET"
+
+  pid=$(app_pid 2>/dev/null) || pid=""
+  if ! pid_alive "$pid"; then
     rm -f "$PID_FILE"
     return 0
   fi
-  local pid
-  pid=$(head -n 1 "$PID_FILE" | tr -d '[:space:]')
   log_msg "stopping pid=$pid"
   kill -TERM "$pid" 2>/dev/null
   local i=0
-  while kill -0 "$pid" 2>/dev/null && [ $i -lt 15 ]; do
+  while pid_alive "$pid" && [ $i -lt 15 ]; do
     sleep 1
     i=$((i + 1))
   done
-  if kill -0 "$pid" 2>/dev/null; then
+  if pid_alive "$pid"; then
     log_msg "force kill pid=$pid"
     kill -KILL "$pid" 2>/dev/null
   fi
@@ -126,7 +195,7 @@ case "${1:-}" in
     stop_process
     ;;
   status)
-    if is_running; then exit 0; else exit 3; fi
+    if is_running && proxy_running; then exit 0; else exit 3; fi
     ;;
   *)
     exit 1

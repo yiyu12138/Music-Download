@@ -35,6 +35,21 @@ export const state = {
 export const events = new EventTarget();
 export const PLATFORMS = ["qq", "netease"];
 
+// fnOS micro_app 在 /app/<appname>/ 下通过 iframe 打开；直连端口时前缀为空。
+export const APP_BASE = (() => {
+  const match = window.location.pathname.match(/^\/app\/[^/]+/);
+  return match ? match[0] : "";
+})();
+
+export function withBase(path) {
+  if (!path) return path;
+  if (/^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith("data:") || path.startsWith("blob:")) {
+    return path;
+  }
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${APP_BASE}${normalized}`;
+}
+
 let unauthorizedHandler = null;
 let csrfPromise = null;
 let activeModal = null;
@@ -297,7 +312,7 @@ export class ApiError extends Error {
 async function ensureCsrf() {
   if (state.csrf) return state.csrf;
   if (!csrfPromise) {
-    csrfPromise = fetch("/api/auth/status", { credentials: "same-origin", headers: { Accept: "application/json" } })
+    csrfPromise = fetch(withBase("/api/auth/status"), { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then((res) => res.json())
       .then((data) => {
         if (data?.csrf_token) state.csrf = data.csrf_token;
@@ -326,7 +341,7 @@ export async function api(path, options = {}) {
   }
   let res;
   try {
-    res = await fetch(path, {
+    res = await fetch(withBase(path), {
       method,
       headers,
       body,
