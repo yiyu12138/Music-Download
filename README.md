@@ -4,6 +4,14 @@
 
 > v2.0.0 重构版。功能基线来自 Music-monitor v1.3.10，重写了数据层、任务/监控/通知核心与鉴权，修复了「应用在跑但监控死了」「半成品被当成已下载」「状态文件写坏」「取消退不出」等历史问题。
 
+## 下载
+
+- **fnOS fpk（x86，未签名）**：[music-monitor-2.0.0-fnos-x86-unsigned.fpk](../../releases/download/v2.0.0/music-monitor-2.0.0-fnos-x86-unsigned.fpk)
+  - SHA-256：`4989f5f141e9dca2e0b1c683a3c7ab5311cfc612ed858b986652adbd8effd2b8`
+  - 前置：应用中心安装 Python 3.12；应用中心 → 手动安装 fpk
+  - 当前构建机没有 fnOS 开发者证书，所以是未签名本地调试包；正式分发请配置 `fnpack cert` 后执行 `./fpk/build.sh`
+- **Docker / 源码**：见下方「快速开始」；完整更新说明见 [Releases](../../releases/tag/v2.0.0)
+
 ## 功能
 
 - **双平台账号**：QQ 音乐（QQ/微信扫码、手机号）、网易云（扫码、手机号、Cookie），登录态本地保存。
