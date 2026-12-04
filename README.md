@@ -78,6 +78,7 @@ python -m app.migrate --legacy-data /vol1/@appdata/music-monitor/data --data-dir
 - 配置存 `data/config.json`，支持手改；应用内保存会保留未知字段并做类型校验。
 - `download.default_dir`：单曲/搜索下载目录。
 - `download.downloads_root`：歌单下载根目录；开启 `playlist_subfolder` 时为 `<root>/<歌单名>`。
+- `download.lyrics_dir`：歌词目录；留空时 `.lrc` 与音频同目录，填写后统一放到该目录（例如 `歌曲/` 与 `歌词/` 分开放）。
 - 每个监控歌单可覆盖下载目录，并可单独开启「按日期建子文件夹」（`YYMMDD`）。
 - `download.channel`：`both` / `official` / `source`。
 - 通知里的密钥（Telegram token、Bark key、Webhook URL）读取时脱敏，写回时保留原值。

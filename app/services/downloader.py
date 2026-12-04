@@ -645,7 +645,8 @@ class Downloader:
             if cfg.get("download.lyric_write_lrc", True) and lyrics:
                 from app.services.tagging import write_lrc_async
 
-                await write_lrc_async(file_path, song_info)
+                lyrics_dir = str(cfg.get("download.lyrics_dir", "") or "").strip()
+                await write_lrc_async(file_path, song_info, lyrics_dir)
         except Exception as exc:
             logger.warning("写入标签/歌词失败 %s：%s", task["song_name"], exc)
 

@@ -239,8 +239,8 @@ async def write_tags_async(file_path: str, song_info: dict) -> bool:
     return await asyncio.to_thread(write_tags, file_path, song_info)
 
 
-def write_lrc_file(audio_path: str, song_info: dict) -> bool:
-    """生成同名 .lrc 歌词文件（与音频文件同目录、同名）
+def write_lrc_file(audio_path: str, song_info: dict, lrc_dir: str = "") -> bool:
+    """生成 .lrc 歌词文件（默认与音频同目录；配置了歌词目录时统一放过去）
 
     合并普通/逐字歌词与翻译为标准 LRC 文本。
 
@@ -251,7 +251,11 @@ def write_lrc_file(audio_path: str, song_info: dict) -> bool:
     if not content:
         return False
     try:
-        lrc_path = os.path.splitext(audio_path)[0] + ".lrc"
+        if lrc_dir:
+            os.makedirs(lrc_dir, exist_ok=True)
+            lrc_path = os.path.join(lrc_dir, os.path.splitext(os.path.basename(audio_path))[0] + ".lrc")
+        else:
+            lrc_path = os.path.splitext(audio_path)[0] + ".lrc"
         with open(lrc_path, "w", encoding="utf-8") as f:
             f.write(content)
         print(f"歌词文件生成成功: {os.path.basename(lrc_path)}")
@@ -261,6 +265,6 @@ def write_lrc_file(audio_path: str, song_info: dict) -> bool:
         return False
 
 
-async def write_lrc_async(audio_path: str, song_info: dict) -> bool:
+async def write_lrc_async(audio_path: str, song_info: dict, lrc_dir: str = "") -> bool:
     """异步生成 .lrc 歌词文件"""
-    return await asyncio.to_thread(write_lrc_file, audio_path, song_info)
+    return await asyncio.to_thread(write_lrc_file, audio_path, song_info, lrc_dir)

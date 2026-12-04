@@ -187,6 +187,7 @@ function sectionHTML(key) {
         <div class="cfg-body">
           ${pathRow("download.default_dir", "单曲 / 搜索目录", "不属于任何歌单的下载放这里")}
           ${pathRow("download.downloads_root", "歌单根目录", "监控歌单的新歌放这里")}
+          ${pathRow("download.lyrics_dir", "歌词目录", "留空 = 与歌曲同目录；填了就把 .lrc 统一放过去")}
           ${switchRow("download.playlist_subfolder", "歌单按名称建子文件夹", "关闭后平铺到根目录")}
           ${switchRow("download.playlist_date_folder", "默认按日期建子目录", "新歌放进 YYYY-MM-DD 子目录")}
           <div class="mini-switch-row" aria-label="写入元数据">
@@ -230,7 +231,7 @@ function sectionHTML(key) {
   }
   return `
     <section class="card cfg-card settings-section" id="settings-about">
-      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.2.0")}</span></div>
+      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.2.1")}</span></div>
       <div class="cfg-body">
         <div class="about-list">
           <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.5")}</b></div>
