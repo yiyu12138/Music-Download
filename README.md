@@ -7,8 +7,9 @@
 ## 下载
 
 - **fnOS fpk（x86，未签名）**：[music-monitor-2.0.0-fnos-x86-unsigned.fpk](../../releases/download/v2.0.0/music-monitor-2.0.0-fnos-x86-unsigned.fpk)
-  - SHA-256：`4989f5f141e9dca2e0b1c683a3c7ab5311cfc612ed858b986652adbd8effd2b8`
+  - SHA-256：`001f340b301835d77c484431f15811eb3219ce7aa9dff00d8eca8dc9f7397228`
   - 前置：应用中心安装 Python 3.12；应用中心 → 手动安装 fpk
+  - 安装后飞牛桌面会出现「音乐监控」图标，点击直接在桌面窗口打开（`ui/config` + `desktop_applaunchname`）
   - 当前构建机没有 fnOS 开发者证书，所以是未签名本地调试包；正式分发请配置 `fnpack cert` 后执行 `./fpk/build.sh`
 - **Docker / 源码**：见下方「快速开始」；完整更新说明见 [Releases](../../releases/tag/v2.0.0)
 

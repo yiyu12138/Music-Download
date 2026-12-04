@@ -37,6 +37,7 @@ cp -r "$FPK/config" "$STAGE/config"
 cp "$FPK/ICON.PNG" "$FPK/ICON_256.PNG" "$STAGE/" 2>/dev/null || true
 mkdir -p "$STAGE/app"
 cp -r "$ROOT/app" "$STAGE/app/app"
+cp -r "$FPK/app/ui" "$STAGE/app/ui"
 cp "$ROOT/pyproject.toml" "$ROOT/README.md" "$STAGE/app/"
 
 echo "==> 安装依赖到 vendor（含 app 包，运行期以源码为准）"

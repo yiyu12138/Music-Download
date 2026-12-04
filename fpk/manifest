@@ -10,5 +10,7 @@ distributor           = Music Monitor
 install_dep_apps      = python312
 ctl_stop              = true
 service_port          = 6696
+desktop_uidir         = ui
+desktop_applaunchname = music-monitor.Application
 checkport             = false
 changelog             = 2.0.0 重构版：SQLite 任务库、统一 Provider、监控看门狗、SSE 实时进度、全 API 鉴权
