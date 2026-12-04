@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正在播放 · Music Monitor Mobile</title>
+<link rel="stylesheet" href="signal.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+/* ---------- mobile player ---------- */
+.p-page{height:100vh;min-height:640px;max-height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+  background:radial-gradient(90% 42% at 50% -4%, rgba(84,240,164,.075), transparent 64%), var(--bg)}
+.p-head{flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;position:relative;z-index:3}
+.p-head .icon-btn{width:40px;height:40px}
+.p-head .icon-btn .ic{width:20px;height:20px}
+.p-head .mid{text-align:center;min-width:0}
+.p-head .micro{font-size:8px;letter-spacing:.16em;color:var(--muted)}
+.p-head .from{font-size:8.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-head .from b{color:var(--text-2);font-weight:500}
+
+.p-cover-wrap{position:relative;display:grid;place-items:center;padding:6px 0 0;flex:0 0 auto}
+.p-cover-ring{position:absolute;width:318px;height:318px;border-radius:50%;border:1px solid var(--line);opacity:.55;pointer-events:none}
+.p-cover-ring::before{content:"";position:absolute;inset:26px;border-radius:50%;border:1px dashed var(--line-2);opacity:.55}
+.p-cover{position:relative;width:268px;height:268px;border-radius:14px;border:1px solid rgba(255,255,255,.14);box-shadow:0 28px 60px -26px #000,0 0 0 1px rgba(0,0,0,.4);overflow:hidden;z-index:1}
+.p-cover .rings{position:absolute;inset:0;z-index:2;opacity:.30}
+.p-cover .badge{position:absolute;left:10px;top:10px;z-index:4;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:3px;background:rgba(4,20,12,.55);border:1px solid rgba(84,240,164,.4);backdrop-filter:blur(4px);font-family:var(--font-mono);font-size:7px;letter-spacing:.08em;color:#dff8e9}
+.p-cover .badge .dot{width:4px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+
+.p-meta{padding:15px 22px 0;flex:0 0 auto}
+.p-meta h1{font-family:var(--font-display);font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.12;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-meta .artist{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);margin-top:5px;white-space:nowrap;overflow:hidden}
+.p-meta .artist .album{color:var(--muted);font-size:10.5px}
+.p-meta .tags{display:flex;align-items:center;gap:5px;margin-top:8px}
+.p-meta .tags .tag{height:17px;font-size:7px;padding:0 4px}
+.p-meta .tags .plat{font-size:8px}
+.p-meta .tags .plat .ic{width:9px;height:9px}
+
+.p-wave{padding:12px 20px 0;flex:0 0 auto}
+.p-wave .times{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:8px;color:var(--muted);margin-top:3px}
+.p-wave .wave-seek{height:34px}
+.p-wave .wave-svg{height:34px}
+.p-wave .wave-svg path{stroke-width:1.2}
+.p-wave .seek-pin{height:30px}
+.p-wave .seek-dot{width:7px;height:7px}
+
+.p-controls{display:flex;align-items:center;justify-content:center;gap:19px;margin-top:12px;flex:0 0 auto}
+.p-controls .icon-btn{width:38px;height:38px;color:var(--muted)}
+.p-controls .icon-btn .ic{width:18px;height:18px}
+.p-play{width:58px;height:58px;border-radius:50%;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 0 0 5px var(--accent-soft),0 0 18px var(--accent-glow);transition:transform .16s ease}
+.p-play .ic{width:21px;height:21px;margin-left:2px}
+.p-play:hover{transform:scale(1.04)}
+
+.p-sub{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:5px;flex:0 0 auto}
+.p-sub button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px;min-height:38px;background:transparent;border:0;color:var(--muted);font-size:7.5px}
+.p-sub button .ic{width:17px;height:17px}
+.p-sub button.on{color:var(--accent)}
+.p-sub button.love{color:var(--danger)}
+
+.p-data{margin:11px 14px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:9px 11px;flex:0 0 auto}
+.p-data .top{display:flex;align-items:center;gap:6px}
+.p-data .micro{font-size:7px;letter-spacing:.14em;color:var(--muted)}
+.p-data .top .right{margin-left:auto;font-family:var(--font-mono);font-size:7px;color:var(--faint)}
+.p-data .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:7px}
+.p-data .f{min-width:0}
+.p-data .f .l{font-family:var(--font-mono);font-size:6.5px;color:var(--faint);letter-spacing:.05em}
+.p-data .f .v{font-family:var(--font-mono);font-size:8.5px;color:var(--text-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-data .f.full{grid-column:1/-1;display:flex;align-items:center;gap:5px;border-top:1px dashed var(--line);padding-top:6px;margin-top:1px}
+.p-data .f.full .ic{width:10px;height:10px;color:var(--faint);flex:0 0 auto}
+.p-data .f.full .v{color:var(--muted);font-size:8px}
+
+.p-next{margin:8px 14px 0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:6px 8px;flex:0 0 auto;min-height:44px}
+.p-next .cover{width:28px;height:28px;border-radius:3px}
+.p-next .body{min-width:0;flex:1}
+.p-next .l{font-family:var(--font-mono);font-size:6.5px;letter-spacing:.1em;color:var(--muted)}
+.p-next .t{font-size:10px;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-next .t span{color:var(--muted);font-weight:400;font-size:8.5px}
+.p-next .icon-btn{width:30px;height:30px;border-radius:4px}
+
+.p-safe{flex:0 0 16px;height:16px;position:relative;margin-top:auto}
+.p-safe::after{content:"";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:112px;height:4px;border-radius:3px;background:var(--text);opacity:.28}
+</style>
+</head>
+<body>
+<div class="m-stage">
+  <div class="m-phone p-page">
+    <div class="m-status" aria-hidden="true">
+      <span>23:58</span>
+      <span class="right"><span class="ic ic-signal"></span><span class="ic ic-wifi"></span><span class="ic ic-battery battery"></span></span>
+    </div>
+
+    <header class="p-head">
+      <button class="icon-btn" type="button" aria-label="收起播放器"><span class="ic ic-chevron-down" aria-hidden="true"></span></button>
+      <div class="mid">
+        <div class="micro">NOW PLAYING / LOCAL</div>
+        <div class="from">来自 <b>我喜欢的音乐</b> · 第 3 / 12 首</div>
+      </div>
+      <button class="icon-btn" type="button" aria-label="更多播放选项"><span class="ic ic-more" aria-hidden="true"></span></button>
+    </header>
+
+    <div class="p-cover-wrap">
+      <div class="p-cover-ring" aria-hidden="true"></div>
+      <div class="p-cover cover cv-d">
+        <svg class="rings" viewBox="0 0 268 268" aria-hidden="true" fill="none" stroke="#e9f2ec" stroke-width="1">
+          <circle cx="134" cy="134" r="96" opacity=".16"/>
+          <circle cx="134" cy="134" r="62" opacity=".12"/>
+          <path d="M0 196 H268" opacity=".12"/>
+          <path d="M134 0 V268" opacity=".08"/>
+          <circle cx="134" cy="134" r="2.5" fill="#e9f2ec" stroke="none" opacity=".6"/>
+        </svg>
+        <span class="badge"><span class="dot"></span>FLAC · 24BIT</span>
+      </div>
+    </div>
+
+    <div class="p-meta">
+      <h1>大风吹</h1>
+      <div class="artist">草东没有派对 <span class="dot-sep"></span> <span class="album">丑奴儿 · 2016</span></div>
+      <div class="tags">
+        <span class="tag tag-flac">FLAC</span>
+        <span class="tag">24BIT / 96KHZ</span>
+        <span class="tag tag-ok">本地文件</span>
+        <span class="plat plat-qq"><span class="ic ic-note"></span>QQ 音乐</span>
+      </div>
+    </div>
+
+    <div class="p-wave">
+      <div class="wave-seek" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="232" aria-valuenow="84" tabindex="0">
+        <svg class="wave-svg" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+          <defs><clipPath id="played-mp"><rect x="0" y="0" width="148" height="24"/></clipPath></defs>
+          <path d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20"/>
+          <path class="played" d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20" clip-path="url(#played-mp)"/>
+        </svg>
+        <span class="seek-pin" aria-hidden="true"></span><span class="seek-dot" aria-hidden="true"></span>
+      </div>
+      <div class="times"><span>01:24</span><span>03:52</span></div>
+    </div>
+
+    <div class="p-controls">
+      <button class="icon-btn" type="button" aria-label="随机播放"><span class="ic ic-shuffle" aria-hidden="true"></span></button>
+      <button class="icon-btn" type="button" aria-label="上一首"><span class="ic ic-prev" aria-hidden="true"></span></button>
+      <button class="p-play" type="button" aria-label="暂停"><span class="ic ic-pause" aria-hidden="true"></span></button>
+      <button class="icon-btn" type="button" aria-label="下一首"><span class="ic ic-next" aria-hidden="true"></span></button>
+      <button class="icon-btn" type="button" aria-label="列表循环"><span class="ic ic-repeat" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="p-sub">
+      <button class="love" type="button" aria-label="取消收藏" aria-pressed="true"><span class="ic ic-heart" aria-hidden="true"></span>已收藏</button>
+      <button type="button" aria-label="歌词"><span class="ic ic-lyrics" aria-hidden="true"></span>歌词</button>
+      <button type="button" aria-label="音量 62%"><span class="ic ic-volume" aria-hidden="true"></span>音量</button>
+      <button type="button" aria-label="播放队列"><span class="ic ic-queue" aria-hidden="true"></span>队列</button>
+    </div>
+
+    <section class="p-data" aria-label="曲目技术信息">
+      <div class="top"><span class="micro">TRACK DATA / 03</span><span class="right">LOCAL · VERIFIED</span></div>
+      <div class="grid">
+        <div class="f"><div class="l">FORMAT</div><div class="v">FLAC 24bit / 96kHz</div></div>
+        <div class="f"><div class="l">SIZE</div><div class="v">42.8 MB · 03:52</div></div>
+        <div class="f"><div class="l">SOURCE</div><div class="v">QQ 音乐 · 官方</div></div>
+        <div class="f"><div class="l">TAGGED</div><div class="v">封面 / 歌词 / 标签</div></div>
+        <div class="f full"><span class="ic ic-folder" aria-hidden="true"></span><span class="v">/vol1/1000/music/QQ/丑奴儿/03 大风吹.flac</span></div>
+      </div>
+    </section>
+
+    <div class="p-next">
+      <div class="cover cv-a" aria-hidden="true"></div>
+      <div class="body"><div class="l">NEXT UP · 队列 12 首</div><div class="t">杀死那个石家庄人 <span>万能青年旅店</span></div></div>
+      <button class="icon-btn" type="button" aria-label="查看播放队列"><span class="ic ic-queue" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="p-safe" aria-hidden="true"></div>
+  </div>
+</div>
+</body>
+</html>

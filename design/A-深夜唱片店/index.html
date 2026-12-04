@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 A · 深夜唱片店 — Music Monitor 重构设计</title>
+<link rel="stylesheet" href="screens/assets/app.css">
+<style>
+  html { scroll-behavior: smooth; }
+  body.ix { overflow-x: hidden; background: var(--bg); }
+  .ix-wrap { width: min(1240px, calc(100% - 96px)); margin: 0 auto; }
+  .ix a { transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast); }
+
+  /* ---------- hero ---------- */
+  .ix-hero {
+    position: relative; overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(900px 600px at 82% 4%, rgba(198, 146, 154, .12), transparent 65%),
+      radial-gradient(700px 520px at 4% 90%, rgba(220, 192, 148, .07), transparent 60%),
+      linear-gradient(180deg, #15100e 0%, #100d09 60%, #0e0b08 100%);
+  }
+  .ix-hero::after {
+    content: ""; position: absolute; left: 50%; bottom: -240px; width: 900px; height: 480px;
+    transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(220, 192, 148, .07), transparent);
+    pointer-events: none;
+  }
+  .ix-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 26px 0 20px; border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; color: var(--faint);
+  }
+  .ix-top .left { display: flex; align-items: center; gap: 12px; color: var(--text-2); }
+  .ix-top .brand-mark { width: 30px; height: 30px; }
+  .ix-top .shop { font-family: var(--font-serif); font-size: 14px; letter-spacing: .04em; color: var(--gold); }
+  .ix-top .right { display: flex; align-items: center; gap: 16px; }
+  .ix-hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(420px, .96fr);
+    gap: 40px; align-items: center; padding: 56px 0 46px;
+  }
+  .ix-hero h1 {
+    margin: 12px 0 0; font-family: var(--font-serif); font-weight: 600;
+    font-size: clamp(74px, 8vw, 110px); line-height: .93; letter-spacing: -.015em;
+  }
+  .ix-hero h1 em { font-style: italic; font-weight: 400; color: var(--gold); }
+  .ix-hero .lead {
+    max-width: 540px; margin-top: 24px; color: var(--text-2);
+    font-size: 14px; line-height: 1.9; letter-spacing: .01em;
+  }
+  .ix-hero .lead b { color: var(--gold); font-weight: 500; }
+  .ix-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
+  .ix-tag {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+    font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .ix-tag .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+  .ix-hero-actions { display: flex; align-items: center; gap: 10px; margin-top: 30px; }
+  .ix-hero-actions .btn { min-height: 42px; }
+  .ix-hero-actions .count { font-family: var(--font-mono); font-size: 9px; color: var(--faint); margin-left: 6px; }
+
+  .ix-art { position: relative; height: 440px; }
+  .ix-vinyl {
+    position: absolute; right: 10px; top: 40px; width: 380px; height: 380px; border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 2px, rgba(220, 192, 148, .11) 2px 3px),
+      radial-gradient(circle at 50% 50%, #1c1610 0 36%, #0a0806 37% 100%);
+    box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(220, 192, 148, .12);
+    animation: spin 38s linear infinite;
+  }
+  .ix-vinyl::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 74px; height: 74px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle, var(--gold) 0 19%, #8f6f40 20% 44%, #16110b 45% 100%);
+    box-shadow: 0 0 0 1px rgba(220, 192, 148, .3);
+  }
+  .ix-sleeve {
+    position: absolute; left: 4px; top: 30px; width: 330px; height: 330px;
+    transform: rotate(-4deg);
+    box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .95), 0 0 0 1px rgba(244, 238, 226, .13);
+  }
+  .ix-sleeve::before { background: linear-gradient(150deg, rgba(255,255,255,.2), transparent 46%), linear-gradient(0deg, rgba(0,0,0,.3), transparent 50%); }
+  .ix-sleeve .ix-side {
+    position: absolute; z-index: 3; left: 14px; top: 12px;
+    font-family: var(--font-mono); font-size: 7px; letter-spacing: .2em;
+    color: rgba(255, 246, 226, .65); text-transform: uppercase;
+  }
+  .ix-sleeve .ix-cat {
+    position: absolute; z-index: 3; left: 14px; bottom: 11px;
+    font-family: var(--font-mono); font-size: 7px; letter-spacing: .14em; color: rgba(255, 246, 226, .55);
+  }
+  .ix-stamp {
+    position: absolute; right: 30px; bottom: 14px; width: 96px; height: 96px;
+    display: grid; place-items: center; text-align: center;
+    border: 1px solid rgba(220, 192, 148, .45); border-radius: 50%;
+    transform: rotate(10deg); color: var(--gold);
+    font-family: var(--font-mono); font-size: 8px; letter-spacing: .16em; line-height: 1.7;
+    background: rgba(13, 10, 8, .55); backdrop-filter: blur(6px);
+  }
+  .ix-stamp b { display: block; font-family: var(--font-serif); font-size: 17px; font-weight: 500; letter-spacing: .02em; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .ix-spec {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .ix-spec div { padding: 16px 20px; border-left: 1px solid var(--line); }
+  .ix-spec div:first-child { border-left: 0; padding-left: 0; }
+  .ix-spec .k { font-family: var(--font-mono); font-size: 8px; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; }
+  .ix-spec .v { margin-top: 5px; font-family: var(--font-serif); font-size: 16px; letter-spacing: .02em; }
+  .ix-spec .v small { font-family: var(--font-sans); font-size: 9.5px; color: var(--muted); margin-left: 6px; }
+
+  /* ---------- section frame ---------- */
+  .ix-main { position: relative; z-index: 2; }
+  .ix-section { padding: 78px 0 0; }
+  .ix-sec-head {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(260px, 400px);
+    gap: 22px; align-items: start;
+    padding-top: 18px; border-top: 1px solid var(--line-strong);
+  }
+  .ix-num { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: var(--gold); }
+  .ix-sec-head h2 { margin-top: 6px; font-family: var(--font-serif); font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: .01em; }
+  .ix-sec-head h2 em { font-style: italic; color: var(--gold); font-weight: 400; }
+  .ix-sec-head .desc { color: var(--muted); font-size: 12px; line-height: 1.85; }
+  .ix-sec-head .desc b { color: var(--text-2); font-weight: 500; }
+
+  /* ---------- concept ---------- */
+  .ix-concept { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 34px; background: var(--line); border: 1px solid var(--line); }
+  .ix-concept article { background: var(--bg); padding: 26px 24px 28px; }
+  .ix-concept .n { font-family: var(--font-mono); font-size: 9px; letter-spacing: .12em; color: var(--faint); }
+  .ix-concept h3 { margin-top: 16px; font-family: var(--font-serif); font-size: 21px; font-weight: 600; letter-spacing: .02em; }
+  .ix-concept p { margin-top: 10px; color: var(--muted); font-size: 11.5px; line-height: 1.95; }
+  .ix-concept p b { color: var(--gold); font-weight: 500; }
+
+  /* ---------- tokens ---------- */
+  .ix-token-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 18px; margin-top: 30px; }
+  .ix-panel { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 20px; }
+  .ix-panel h3 { font-family: var(--font-serif); font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+  .ix-panel .hint { margin-top: 4px; font-family: var(--font-mono); font-size: 8.5px; color: var(--faint); letter-spacing: .05em; }
+  .ix-palettes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .ix-palette { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .ix-palette .head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 11px; border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .ix-swatch { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-top: 1px solid var(--line); }
+  .ix-swatch:first-of-type { border-top: 0; }
+  .ix-swatch i { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(255,255,255,.09); flex: 0 0 auto; }
+  .ix-swatch .name { flex: 1; font-size: 9.5px; color: var(--text-2); }
+  .ix-swatch .hex { font-family: var(--font-mono); font-size: 8px; color: var(--faint); }
+  .ix-palette--light { background: #f4eee3; color: #221b11; }
+  .ix-palette--light .head { border-color: rgba(64,48,26,.14); color: #7c6d58; }
+  .ix-palette--light .ix-swatch { border-color: rgba(64,48,26,.12); }
+  .ix-palette--light .name { color: #4b4133; }
+  .ix-palette--light .hex { color: #8d7d65; }
+  .ix-palette--light .ix-swatch i { border-color: rgba(64,48,26,.18); }
+  .ix-semantic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
+  .ix-semantic div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-family: var(--font-mono); font-size: 8px; color: var(--muted); }
+  .ix-semantic b { display: block; margin-bottom: 2px; font-family: var(--font-sans); font-size: 9px; font-weight: 500; color: var(--text-2); }
+  .ix-semantic .ok b { color: var(--ok); } .ix-semantic .warn b { color: var(--warn); } .ix-semantic .bad b { color: var(--bad); }
+
+  .ix-type-spec { margin-top: 16px; padding: 18px 16px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+  .ix-type-spec .eyebrow { margin-bottom: 8px; }
+  .ix-type-spec .display { font-family: var(--font-serif); font-size: 44px; line-height: 1.08; letter-spacing: .015em; }
+  .ix-type-spec .display em { color: var(--gold); font-style: italic; }
+  .ix-type-spec .sans { margin-top: 10px; font-size: 12px; line-height: 1.8; color: var(--text-2); }
+  .ix-type-spec .mono { margin-top: 10px; font-family: var(--font-mono); font-size: 9px; letter-spacing: .06em; color: var(--faint); }
+  .ix-type-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 8px; color: var(--faint); }
+
+  .ix-scale { margin-top: 14px; }
+  .ix-scale-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .ix-scale-row .lbl { width: 28px; font-family: var(--font-mono); font-size: 8px; color: var(--faint); text-align: right; }
+  .ix-scale-row .bar { height: 4px; background: var(--gold); opacity: .8; border-radius: 1px; }
+  .ix-scale-row .use { font-family: var(--font-mono); font-size: 8px; color: var(--muted); }
+  .ix-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .ix-rule { padding: 10px; border: 1px solid var(--line); border-radius: 7px; }
+  .ix-rule b { display: block; font-family: var(--font-mono); font-size: 8px; color: var(--gold); letter-spacing: .1em; }
+  .ix-rule span { display: block; margin-top: 3px; font-size: 9px; color: var(--muted); line-height: 1.6; }
+
+  /* ---------- components ---------- */
+  .ix-comp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 30px; }
+  .ix-comp .ix-panel { padding: 18px; }
+  .ix-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .ix-comp .btn { min-height: 38px; }
+  .ix-switch-demo { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .ix-switch-demo .case { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--muted); }
+  .ix-health-demo { margin-top: 14px; }
+  .ix-health-demo .health { min-height: 66px; }
+  .ix-health-demo .health-stat { padding: 0 18px; }
+  .ix-health-demo .health-value { font-size: 20px; }
+  .ix-health-demo .health-main { min-width: 230px; }
+  .ix-health-demo .health-flag { display: none; }
+  .ix-demo-card { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .ix-demo-card .pl-row { padding: 9px 12px; }
+  .ix-demo-card .pl-side .pl-check { display: none; }
+  .ix-demo-card .task { padding: 8px 12px; }
+  .ix-demo-card .task-progress { width: 100px; }
+  .ix-player-show { margin-top: 30px; }
+  .ix-player-show .player {
+    position: relative; left: auto; right: auto; bottom: auto; width: 100%;
+    margin-top: 14px;
+  }
+  .ix-player-show .player .player-left .cover { width: 44px; height: 44px; }
+  .ix-player-show .note { margin-top: 10px; font-size: 10px; color: var(--muted); }
+  .ix-empty-demo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .ix-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 190px; padding: 20px; text-align: center;
+    border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--surface);
+  }
+  .ix-empty .disc { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(220,192,148,.35); border-radius: 50%; color: var(--gold); }
+  .ix-empty b { margin-top: 12px; font-family: var(--font-serif); font-size: 15px; font-weight: 600; }
+  .ix-empty p { margin-top: 5px; max-width: 220px; font-size: 9.5px; line-height: 1.7; color: var(--muted); }
+  .ix-empty .btn { margin-top: 12px; min-height: 32px; font-size: 10px; }
+  .ix-skeleton { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .ix-sk-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .ix-sk-row:first-child { border-top: 0; }
+  .ix-sk { position: relative; overflow: hidden; background: var(--surface-3); border-radius: 3px; }
+  .ix-sk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent); animation: shimmer 1.6s infinite; }
+  .ix-sk-cover { width: 38px; height: 38px; border-radius: 4px; flex: 0 0 auto; }
+  .ix-sk-lines { flex: 1; }
+  .ix-sk-line { height: 6px; margin: 5px 0; }
+  @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+  /* ---------- gallery ---------- */
+  .ix-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px; }
+  .ix-shot {
+    display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; background: var(--surface);
+    transition: border-color var(--t-base), transform var(--t-base) var(--ease-out);
+  }
+  .ix-shot:hover { border-color: rgba(220,192,148,.35); transform: translateY(-2px); }
+  .ix-shot .img-wrap { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg-deep); border-bottom: 1px solid var(--line); }
+  .ix-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .ix-shot .cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 13px 15px 14px; }
+  .ix-shot .cap b { display: block; font-family: var(--font-serif); font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+  .ix-shot .cap span { display: block; margin-top: 3px; font-size: 9.5px; line-height: 1.55; color: var(--muted); }
+  .ix-shot .cap .open { flex: 0 0 auto; font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; color: var(--gold); border: 1px solid rgba(220,192,148,.3); border-radius: 4px; padding: 4px 6px; }
+  .ix-shot .cap .open:hover { background: var(--gold-soft); }
+  .ix-shots-note { margin-top: 12px; font-family: var(--font-mono); font-size: 8.5px; color: var(--faint); letter-spacing: .03em; }
+
+  .ix-phones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 30px; }
+  .ix-phone { display: flex; flex-direction: column; gap: 10px; }
+  .ix-phone .frame {
+    position: relative; padding: 7px; border-radius: 26px;
+    background: linear-gradient(160deg, #2a2319, #0d0a07);
+    border: 1px solid rgba(220,192,148,.22);
+    box-shadow: 0 26px 50px -28px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .ix-phone .frame::before {
+    content: ""; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 52px; height: 4px; border-radius: 4px; background: rgba(220,192,148,.18); z-index: 2;
+  }
+  .ix-phone img { width: 100%; aspect-ratio: 390 / 844; border-radius: 20px; display: block; }
+  .ix-phone .cap { text-align: center; }
+  .ix-phone .cap b { display: block; font-family: var(--font-serif); font-size: 13px; font-weight: 600; }
+  .ix-phone .cap span { display: block; margin-top: 2px; font-size: 8.5px; color: var(--muted); }
+  .ix-phone .open { display: inline-block; margin-top: 4px; font-family: var(--font-mono); font-size: 7.5px; color: var(--gold); letter-spacing: .08em; }
+
+  /* ---------- states ---------- */
+  .ix-states { margin-top: 30px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+  .ix-states table { width: 100%; border-collapse: collapse; }
+  .ix-states th { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 400; background: var(--surface-2); }
+  .ix-states td { padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 10.5px; color: var(--text-2); vertical-align: top; }
+  .ix-states tr:last-child td { border-bottom: 0; }
+  .ix-states td:first-child { width: 160px; }
+  .ix-states td:last-child { width: 170px; font-family: var(--font-mono); font-size: 8.5px; color: var(--muted); }
+  .ix-states .s { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; }
+  .ix-states .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ---------- files / footer ---------- */
+  .ix-files { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; }
+  .ix-filelist { padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .ix-filelist h3 { font-family: var(--font-serif); font-size: 15px; font-weight: 600; }
+  .ix-filelist ul { margin-top: 10px; }
+  .ix-filelist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 8.5px; color: var(--muted); }
+  .ix-filelist li:first-child { border-top: 0; }
+  .ix-filelist li b { font-family: var(--font-sans); font-size: 9.5px; font-weight: 500; color: var(--text-2); }
+  .ix-filelist li span { margin-left: auto; color: var(--faint); }
+  .ix-note { margin-top: 14px; padding: 12px 14px; border-left: 2px solid var(--gold); background: var(--gold-soft); font-size: 9.5px; line-height: 1.8; color: var(--muted); }
+  .ix-note b { color: var(--text-2); font-weight: 500; }
+  .ix-foot { margin-top: 72px; padding: 22px 0 30px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .08em; color: var(--faint); }
+  .ix-foot .shop { font-family: var(--font-serif); font-size: 13px; letter-spacing: .04em; color: var(--gold); }
+
+  @media (max-width: 1080px) {
+    .ix-wrap { width: calc(100% - 48px); }
+    .ix-hero-grid { grid-template-columns: 1fr; gap: 10px; }
+    .ix-art { height: 380px; max-width: 520px; }
+    .ix-vinyl { width: 320px; height: 320px; right: 6%; }
+    .ix-sleeve { width: 280px; height: 280px; }
+    .ix-sec-head { grid-template-columns: 44px 1fr; }
+    .ix-sec-head .desc { grid-column: 2; }
+    .ix-token-grid { grid-template-columns: 1fr; }
+    .ix-comp { grid-template-columns: 1fr; }
+    .ix-gallery { grid-template-columns: 1fr; }
+    .ix-phones { grid-template-columns: 1fr 1fr; }
+    .ix-concept { grid-template-columns: 1fr; }
+    .ix-files { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .ix-wrap { width: calc(100% - 36px); }
+    .ix-top { font-size: 7.5px; }
+    .ix-top .right span:first-child { display: none; }
+    .ix-hero-grid { padding: 34px 0 30px; }
+    .ix-hero h1 { font-size: 62px; }
+    .ix-hero .lead { font-size: 12.5px; }
+    .ix-art { height: 300px; }
+    .ix-vinyl { width: 240px; height: 240px; right: 0; top: 34px; }
+    .ix-sleeve { width: 210px; height: 210px; }
+    .ix-stamp { width: 74px; height: 74px; right: 8px; bottom: 6px; font-size: 7px; }
+    .ix-stamp b { font-size: 13px; }
+    .ix-spec { grid-template-columns: 1fr 1fr; }
+    .ix-spec div:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+    .ix-spec div:nth-child(4) { border-top: 1px solid var(--line); }
+    .ix-section { padding-top: 52px; }
+    .ix-sec-head { grid-template-columns: 32px 1fr; gap: 12px; }
+    .ix-sec-head h2 { font-size: 28px; }
+    .ix-palettes { grid-template-columns: 1fr; }
+    .ix-gallery { gap: 14px; }
+    .ix-phones { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ix-phone .frame { padding: 4px; border-radius: 18px; }
+    .ix-phone img { border-radius: 14px; }
+    .ix-empty-demo { grid-template-columns: 1fr; }
+    .ix-states td:first-child, .ix-states td:last-child { width: auto; }
+    .ix-states { overflow-x: auto; }
+    .ix-foot { flex-direction: column; align-items: flex-start; }
+    .ix-hero-actions .btn { font-size: 11px; }
+  }
+</style>
+</head>
+<body class="ix">
+<div class="grain" aria-hidden="true"></div>
+
+<header class="ix-hero">
+  <div class="ix-wrap">
+    <div class="ix-top">
+      <div class="left">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="shop">Music Monitor</span>
+        <span>深夜唱片店 · Direction A</span>
+      </div>
+      <div class="right"><span>UI 方向稿 / 2026.12</span><span>REF · A-01</span></div>
+    </div>
+
+    <div class="ix-hero-grid">
+      <div>
+        <div class="eyebrow">Direction A <span class="cn">视觉方向</span></div>
+        <h1>深夜<br><em>唱片店</em></h1>
+        <p class="lead">把自托管的歌单监控下载器，做成凌晨还亮着灯的一间唱片店：暖黑木架、单一香槟金、衬线标题，和一条永远在底部的试听台。它首先是可靠的工具，其次才是一间有温度的店。</p>
+        <div class="ix-tags">
+          <span class="ix-tag"><span class="dot"></span>单一香槟金</span>
+          <span class="ix-tag">衬线标题</span>
+          <span class="ix-tag">HI-RES 描边徽章</span>
+          <span class="ix-tag">毛玻璃播放条</span>
+        </div>
+        <div class="ix-hero-actions">
+          <a class="btn btn-primary" href="#gallery">查看八块屏幕 <span class="count">08</span></a>
+          <a class="btn btn-ghost" href="#tokens">设计令牌</a>
+        </div>
+      </div>
+
+      <div class="ix-art" aria-hidden="true">
+        <div class="ix-vinyl"></div>
+        <div class="cover ix-sleeve art-hero">
+          <span class="ix-side">Side A</span>
+          <span class="ix-cat">MM-041 · 33⅓ RPM</span>
+        </div>
+        <div class="ix-stamp"><div><b>OPEN</b>24 HOURS<br>LISTENING</div></div>
+      </div>
+    </div>
+
+    <div class="ix-spec">
+      <div><div class="k">Direction</div><div class="v">晨昏之间 <small>暖黑 · 金</small></div></div>
+      <div><div class="k">Type</div><div class="v">衬线骨架 <small>宋体 / Georgia</small></div></div>
+      <div><div class="k">Viewports</div><div class="v">1440 × 900 <small>/ 390 × 844</small></div></div>
+      <div><div class="k">Coverage</div><div class="v">8 屏 <small>2 主题 · 6 状态</small></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="ix-main">
+  <div class="ix-wrap">
+
+    <section class="ix-section" id="concept">
+      <div class="ix-sec-head">
+        <span class="ix-num">01</span>
+        <div>
+          <div class="eyebrow">Concept <span class="cn">设计意图</span></div>
+          <h2>不是深夜模式的 SaaS，<br>是一间<em>还开着门</em>的店</h2>
+        </div>
+        <p class="desc">方向 A 只保留一个强调色：香槟金。它不负责装饰，负责回答三个问题——<b>哪里可以点、哪里正在发生、哪里需要你</b>。平台身份退到文字与字母印记，让金色成为唯一的行动信号。</p>
+      </div>
+      <div class="ix-concept">
+        <article>
+          <div class="n">01 / ATMOSPHERE</div>
+          <h3>暖黑，不是霓虹</h3>
+          <p>底色取 <b>#100D09</b> 的暖黑，卡面是烘过的木色，而不是蓝紫赛博。暗部靠材质与细线分层：1px 香槟金线、唱片纹、纸感颗粒，而不是一味的阴影。</p>
+        </article>
+        <article>
+          <div class="n">02 / OBJECT</div>
+          <h3>把界面做成唱片</h3>
+          <p>封面是 CSS 生成的抽象封套，目录号 <b>MM-001</b> 像背标；HI-RES / MASTER 用 1px 描边小徽章，像唱片行手写的品质签。标题用衬线，数据交给等宽。</p>
+        </article>
+        <article>
+          <div class="n">03 / TRUST</div>
+          <h3>先可靠，再高级</h3>
+          <p>健康条是第二标题：<b>上次检查、队列、冷却</b>一眼可见。登录失效、额度冷却、失败与本地已存在，都有各自的颜色、短句和下一步动作，不藏在设置里。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="ix-section" id="tokens">
+      <div class="ix-sec-head">
+        <span class="ix-num">02</span>
+        <div>
+          <div class="eyebrow">Tokens <span class="cn">设计令牌</span></div>
+          <h2>一套令牌，<br>两种<em>营业时间</em></h2>
+        </div>
+        <p class="desc">深色是主场景，浅色是白天。颜色、字体、间距、圆角、动效都收在 CSS 变量里；组件只引用语义变量，不写裸 hex。浅色不是反色，而是把「纸、墨、旧金色」重新配一遍。</p>
+      </div>
+
+      <div class="ix-token-grid">
+        <div class="ix-panel">
+          <h3>色彩 / Color</h3>
+          <div class="hint">语义令牌 · 深色主屏 + 浅色主屏</div>
+          <div class="ix-palettes">
+            <div class="ix-palette">
+              <div class="head"><span>NIGHT</span><span>DARK</span></div>
+              <div class="ix-swatch"><i style="background:#100D09"></i><span class="name">背景 / bg</span><span class="hex">#100D09</span></div>
+              <div class="ix-swatch"><i style="background:#181410"></i><span class="name">卡面 / surface</span><span class="hex">#181410</span></div>
+              <div class="ix-swatch"><i style="background:#DCC094"></i><span class="name">强调 / gold</span><span class="hex">#DCC094</span></div>
+              <div class="ix-swatch"><i style="background:#F4EEE2"></i><span class="name">正文 / text</span><span class="hex">#F4EEE2</span></div>
+              <div class="ix-swatch"><i style="background:#9A8F7D"></i><span class="name">次级 / muted</span><span class="hex">#9A8F7D</span></div>
+            </div>
+            <div class="ix-palette ix-palette--light">
+              <div class="head"><span>DAY</span><span>LIGHT</span></div>
+              <div class="ix-swatch"><i style="background:#F0E9DC"></i><span class="name">背景 / bg</span><span class="hex">#F0E9DC</span></div>
+              <div class="ix-swatch"><i style="background:#FDFAF4"></i><span class="name">卡面 / surface</span><span class="hex">#FDFAF4</span></div>
+              <div class="ix-swatch"><i style="background:#7C5B2A"></i><span class="name">强调 / gold</span><span class="hex">#7C5B2A</span></div>
+              <div class="ix-swatch"><i style="background:#221B11"></i><span class="name">正文 / text</span><span class="hex">#221B11</span></div>
+              <div class="ix-swatch"><i style="background:#6F604B"></i><span class="name">次级 / muted</span><span class="hex">#6F604B</span></div>
+            </div>
+          </div>
+          <div class="ix-semantic">
+            <div class="ok"><b>正常</b>#93B795 · 成功 / 已入库</div>
+            <div class="warn"><b>冷却</b>#DFA968 · 等待 / 额度</div>
+            <div class="bad"><b>失败</b>#DE8A74 · 错误 / 失效</div>
+          </div>
+        </div>
+
+        <div class="ix-panel">
+          <h3>字体 / Type</h3>
+          <div class="hint">衬线负责气质，无衬线负责阅读，等宽负责证据</div>
+          <div class="ix-type-spec">
+            <div class="eyebrow">Display <span class="cn">标题</span></div>
+            <div class="display">雨夜<em>曼彻斯特</em></div>
+            <div class="sans">界面正文使用系统无衬线，14–15px，行高 1.55；中文优先 PingFang / 微软雅黑，不引入外链字体。数字、路径、时间戳走等宽，像唱片背标。</div>
+            <div class="mono">2026.12.04 THU 23:47 · /vol1/1000/music/我喜欢 · FLAC 24bit/96kHz</div>
+            <div class="ix-type-meta"><span>Georgia / Songti SC / SimSun</span><span>serif</span></div>
+          </div>
+          <div class="ix-type-spec" style="margin-top:10px;padding:12px 14px">
+            <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+              <span style="font-family:var(--font-serif);font-size:28px">我喜欢</span>
+              <span style="font-family:var(--font-serif);font-size:18px">深夜驾驶 City Pop</span>
+              <span style="font-family:var(--font-serif);font-size:13px">雨夜爵士</span>
+            </div>
+            <div style="margin-top:8px;font-size:9px;color:var(--muted)">28 / 18 / 13 — 标题层级靠字号与字重，不靠颜色堆叠</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ix-token-grid" style="margin-top:16px">
+        <div class="ix-panel">
+          <h3>间距 / Space</h3>
+          <div class="hint">4 / 8 栅格 · 只用一套尺度</div>
+          <div class="ix-scale">
+            <div class="ix-scale-row"><span class="lbl">4</span><span class="bar" style="width:4px"></span><span class="use">图标内边距 / 细缝</span></div>
+            <div class="ix-scale-row"><span class="lbl">8</span><span class="bar" style="width:8px"></span><span class="use">行内间距 / 小组件</span></div>
+            <div class="ix-scale-row"><span class="lbl">12</span><span class="bar" style="width:12px"></span><span class="use">卡片内边距</span></div>
+            <div class="ix-scale-row"><span class="lbl">16</span><span class="bar" style="width:16px"></span><span class="use">卡片间距 / 区块</span></div>
+            <div class="ix-scale-row"><span class="lbl">24</span><span class="bar" style="width:24px"></span><span class="use">页面分区</span></div>
+            <div class="ix-scale-row"><span class="lbl">32</span><span class="bar" style="width:32px"></span><span class="use">大块留白</span></div>
+            <div class="ix-scale-row"><span class="lbl">40</span><span class="bar" style="width:40px"></span><span class="use">桌面页边距</span></div>
+          </div>
+        </div>
+        <div class="ix-panel">
+          <h3>形状与动效 / Shape &amp; Motion</h3>
+          <div class="hint">圆角克制，动效只解释因果</div>
+          <div class="ix-rules">
+            <div class="ix-rule"><b>RADIUS</b><span>4 / 8 / 12 / 16 / 22 · 卡片 12，封面 5–10，胶囊仅用于筛选</span></div>
+            <div class="ix-rule"><b>STROKE</b><span>1px 香槟金 · 透明度 10–25% · 不叠加多重边框</span></div>
+            <div class="ix-rule"><b>MOTION</b><span>150ms 反馈 / 220ms 展开 / 300ms 播放条 · 只动 transform 与 opacity</span></div>
+            <div class="ix-rule"><b>REDUCED</b><span>prefers-reduced-motion 下关闭等化器、黑胶旋转与骨架 shimmer</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ix-section" id="components">
+      <div class="ix-sec-head">
+        <span class="ix-num">03</span>
+        <div>
+          <div class="eyebrow">Components <span class="cn">组件展示</span></div>
+          <h2>金线、徽章<br>与一只<em>试听台</em></h2>
+        </div>
+        <p class="desc">按钮、状态、开关、徽章都走同一套语义。金色填充只留给当前最重要的动作；其余操作退成细线幽灵按钮。任务状态另有绿 / 琥珀 / 红，不与品牌金混用。</p>
+      </div>
+
+      <div class="ix-comp">
+        <div class="ix-panel">
+          <h3>按钮 / Buttons</h3>
+          <div class="hint">主操作 40px，桌面图标 36px；手机 ≥44px</div>
+          <div class="ix-row">
+            <button class="btn btn-primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>立即检查全部</button>
+            <button class="btn btn-ghost" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>添加监控</button>
+            <button class="btn btn-danger btn-sm" type="button">取消任务</button>
+            <button class="icon-btn" type="button" aria-label="更多"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="ix-switch-demo">
+            <span class="case"><label class="switch"><input type="checkbox" checked aria-label="开启"><span class="track" aria-hidden="true"></span></label>按日期归档</span>
+            <span class="case"><label class="switch"><input type="checkbox" aria-label="关闭"><span class="track" aria-hidden="true"></span></label>仅通知汇总</span>
+            <span class="case"><span class="status status--ok"><span class="dot" aria-hidden="true"></span>运行正常</span></span>
+            <span class="case"><span class="status status--wait"><span class="dot" aria-hidden="true"></span>等待冷却</span></span>
+          </div>
+        </div>
+
+        <div class="ix-panel">
+          <h3>徽章 / Badges</h3>
+          <div class="hint">品质用描边，平台退到中性；状态另用语义色</div>
+          <div class="ix-row">
+            <span class="badge badge--hi">HI-RES</span>
+            <span class="badge badge--master">MASTER</span>
+            <span class="badge">FLAC</span>
+            <span class="badge">MP3 320K</span>
+            <span class="badge badge--qq">QQ 音乐</span>
+            <span class="badge badge--ne">网易云</span>
+          </div>
+          <div class="ix-row" style="margin-top:12px">
+            <span class="status status--ok"><span class="dot" aria-hidden="true"></span>已入库</span>
+            <span class="status status--run"><span class="dot" aria-hidden="true"></span>下载中</span>
+            <span class="status status--wait"><span class="dot" aria-hidden="true"></span>等待重试</span>
+            <span class="status status--bad"><span class="dot" aria-hidden="true"></span>失败</span>
+            <span class="status status--muted"><span class="dot" aria-hidden="true"></span>本地已存在</span>
+          </div>
+          <div class="ix-row" style="margin-top:12px">
+            <span class="plat plat--qq" aria-hidden="true">QQ</span>
+            <span class="plat plat--ne" aria-hidden="true">NE</span>
+            <span class="avatar" style="width:30px;height:30px">树</span>
+            <span class="ix-tag">单一强调色</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ix-panel ix-health-demo" style="margin-top:16px">
+        <h3 style="margin-bottom:4px">健康条 / Health</h3>
+        <div class="hint">总览第一屏的主角：上次检查、监控数、队列、冷却，异常时左侧转为琥珀/红</div>
+        <div class="health" style="margin-top:12px">
+          <div class="health-main"><span class="beacon" aria-hidden="true"></span><div><span class="health-kicker">上次检查 / LAST CHECK</span><strong class="health-value">2 分钟前<small>12:47:03</small></strong></div></div>
+          <div class="health-stats"><div class="health-stat"><strong>6</strong><span>监控歌单</span></div><div class="health-stat"><strong>5</strong><span>队列任务</span></div><div class="health-stat"><strong>18</strong><span>今日完成</span></div></div>
+          <div class="health-state"><span class="status status--ok"><span class="dot" aria-hidden="true"></span>运行正常</span><span class="time">下次 13:02</span></div>
+        </div>
+      </div>
+
+      <div class="ix-comp">
+        <div class="ix-panel">
+          <h3>歌单行 / Playlist</h3>
+          <div class="hint">封面 + 平台徽标 + 本批新增 + 目录 + 按日期开关</div>
+          <div class="ix-demo-card">
+            <div class="pl-row">
+              <div class="cover cover--md art-1"><span class="cv-tag">MM-001</span></div>
+              <div class="pl-main">
+                <div class="pl-title"><b>我喜欢</b><span class="badge badge--qq">QQ 音乐</span></div>
+                <div class="pl-meta"><span>277 首</span><span class="sep"></span><span class="new">本批 +12</span><span class="sep"></span><span class="path">/vol1/1000/music/我喜欢</span></div>
+              </div>
+              <div class="pl-side"><label class="switch"><input type="checkbox" checked aria-label="按日期"><span class="track" aria-hidden="true"></span><span class="sw-label">按日期</span></label><button class="icon-btn" type="button" aria-label="立即检查"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ix-panel">
+          <h3>任务行 / Task</h3>
+          <div class="hint">进度、速度、目标目录、失败原因与下一步动作同排</div>
+          <div class="ix-demo-card">
+            <div class="task">
+              <span class="task-state"><span class="mini-spinner" aria-hidden="true"></span></span>
+              <div class="cover cover--sm art-7"><span class="cv-tag">MM-0A7</span></div>
+              <div class="task-main"><div class="task-title"><b>晚风心里吹</b><span>阿梨粤</span></div><div class="task-meta"><span>FLAC</span><span class="sep"></span><span>52.1 MB</span><span class="sep"></span><span>6.2 MB/s</span></div></div>
+              <div class="task-progress"><div class="task-progress-top"><span>下载中</span><b>68%</b></div><div class="progress"><i style="width:68%"></i></div></div>
+            </div>
+            <div class="task">
+              <span class="task-state"><span class="beacon beacon--warn" aria-hidden="true"></span></span>
+              <div class="cover cover--sm art-3"><span class="cv-tag">MM-0D4</span></div>
+              <div class="task-main"><div class="task-title"><b>十面埋伏</b><span>陈奕迅</span></div><div class="task-meta"><span>FLAC</span><span class="sep"></span><span>等待 02:14:33</span></div></div>
+              <div class="task-progress"><div class="task-progress-top"><span class="status--wait">冷却中</span><b>—</b></div><div class="progress progress--warn"><i style="width:18%"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ix-player-show">
+        <div class="ix-sec-head" style="padding-top:0;border-top:0;display:block">
+          <div class="eyebrow" style="margin-bottom:6px">Player <span class="cn">常驻播放条</span></div>
+          <h3 style="font-family:var(--font-serif);font-size:22px;font-weight:600">底部毛玻璃 / 桌面与手机共用一套语义</h3>
+        </div>
+        <footer class="player" aria-label="播放条组件展示">
+          <div class="player-progress"><span style="width:41%"></span></div>
+          <div class="player-left">
+            <div class="cover art-7"><span class="cv-tag">MM-PL4</span></div>
+            <div class="player-meta"><div class="p-title">雨夜曼彻斯特</div><div class="p-sub">陈婧霏 · 深夜驾驶 City Pop</div></div>
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div class="player-center">
+            <button class="icon-btn" type="button" aria-label="上一首"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="player-play" type="button" aria-label="暂停"><svg class="ic ic--fill" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            <button class="icon-btn" type="button" aria-label="下一首"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <span class="player-time">1:42 <span>/ 4:06</span></span>
+          </div>
+          <div class="player-right">
+            <span class="badge badge--hi">HI-RES</span>
+            <button class="icon-btn" type="button" aria-label="音量"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg></button>
+            <div class="vol" aria-hidden="true"><i></i></div>
+            <button class="icon-btn" type="button" aria-label="播放队列"><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg></button>
+            <button class="icon-btn" type="button" aria-label="收起播放条"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          </div>
+        </footer>
+        <p class="note">桌面固定在内容之上、侧边栏右侧；手机缩为 56px 迷你条，可展开全屏播放器。进度线是唯一的 2px 金色元素。</p>
+      </div>
+
+      <div class="ix-empty-demo">
+        <div class="ix-empty">
+          <span class="disc" aria-hidden="true"><svg class="ic" style="width:20px;height:20px"><use href="#i-disc"/></svg></span>
+          <b>还没有监控歌单</b>
+          <p>登录平台账号，挑几张今晚想听的唱片。新歌会自动落到对应目录。</p>
+          <button class="btn btn-primary" type="button">添加第一个监控</button>
+        </div>
+        <div class="ix-skeleton" aria-label="加载骨架示意">
+          <div class="ix-sk-row"><span class="ix-sk ix-sk-cover"></span><div class="ix-sk-lines"><div class="ix-sk ix-sk-line" style="width:42%"></div><div class="ix-sk ix-sk-line" style="width:66%"></div></div></div>
+          <div class="ix-sk-row"><span class="ix-sk ix-sk-cover"></span><div class="ix-sk-lines"><div class="ix-sk ix-sk-line" style="width:36%"></div><div class="ix-sk ix-sk-line" style="width:58%"></div></div></div>
+          <div class="ix-sk-row"><span class="ix-sk ix-sk-cover"></span><div class="ix-sk-lines"><div class="ix-sk ix-sk-line" style="width:48%"></div><div class="ix-sk ix-sk-line" style="width:62%"></div></div></div>
+          <p style="margin-top:10px;font-family:var(--font-mono);font-size:8px;color:var(--faint)">LOADING · 保留布局，不留下跳动</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ix-section" id="gallery">
+      <div class="ix-sec-head">
+        <span class="ix-num">04</span>
+        <div>
+          <div class="eyebrow">Desktop <span class="cn">桌面屏幕</span></div>
+          <h2>1440 × 900<br>四块<em>台面</em></h2>
+        </div>
+        <p class="desc">总览负责“店开着吗”，监控负责“今天进了什么”，下载负责“唱片到哪了”，配置负责“店规”。四屏共用侧栏、顶栏与底部试听台，切换只换内容。</p>
+      </div>
+      <div class="ix-gallery">
+        <figure class="ix-shot">
+          <div class="img-wrap"><img src="shots/desktop-dashboard.png" alt="桌面总览：健康条、双平台账号、监控歌单与最近任务"></div>
+          <figcaption class="cap"><div><b>总览 · 夜班</b><span>健康条、双平台账号、3 个监控歌单、最近任务与快捷操作。QQ 额度冷却在健康条右侧提示。</span></div><a class="open" href="screens/desktop-dashboard.html">OPEN ↗</a></figcaption>
+        </figure>
+        <figure class="ix-shot">
+          <div class="img-wrap"><img src="shots/desktop-monitor.png" alt="桌面监控：歌单表格与添加监控抽屉"></div>
+          <figcaption class="cap"><div><b>监控 · 六张唱片</b><span>表格 + 添加监控抽屉并存：目录、按日期开关、上次检查、立即检查；底部是本批巡检收据。</span></div><a class="open" href="screens/desktop-monitor.html">OPEN ↗</a></figcaption>
+        </figure>
+        <figure class="ix-shot">
+          <div class="img-wrap"><img src="shots/desktop-downloads.png" alt="桌面下载：进度、等待冷却、失败与本地已存在"></div>
+          <figcaption class="cap"><div><b>下载 · 入库中</b><span>跨平台队列：进度、速度、目录、冷却倒计时、失败原因、重试，以及“本地已存在”不误导的绿色状态。</span></div><a class="open" href="screens/desktop-downloads.html">OPEN ↗</a></figcaption>
+        </figure>
+        <figure class="ix-shot">
+          <div class="img-wrap"><img src="shots/desktop-settings.png" alt="桌面配置：浅色主题、下载渠道、保存位置与通知"></div>
+          <figcaption class="cap"><div><b>配置 · 日间</b><span>同一套令牌的浅色模式：纸、墨、旧金。下载渠道三选一、保存位置、通知与下载源在同一屏。</span></div><a class="open" href="screens/desktop-settings.html">OPEN ↗</a></figcaption>
+        </figure>
+      </div>
+      <p class="ix-shots-note">SHOT METHOD · Chrome headless / CDP 1440×900 @2x，真实渲染后截取。图片为 2880×1800。</p>
+    </section>
+
+    <section class="ix-section" id="mobile">
+      <div class="ix-sec-head">
+        <span class="ix-num">05</span>
+        <div>
+          <div class="eyebrow">Mobile <span class="cn">手机屏幕</span></div>
+          <h2>390 × 844<br>同一间店，<em>口袋版</em></h2>
+        </div>
+        <p class="desc">手机不是桌面缩放：总览把健康、账号、监控压成纵向节奏；监控变成可扫读卡片；下载只留最需要处理的状态；播放器单独成屏。底部五格导航，日志收进配置。</p>
+      </div>
+      <div class="ix-phones">
+        <div class="ix-phone">
+          <div class="frame"><img src="shots/mobile-dashboard.png" alt="手机总览：健康卡、双平台账号、监控歌单、最近任务"></div>
+          <div class="cap"><b>总览 · 登录失效态</b><span>健康卡 + 网易云会话失效 + 暂停歌单</span><a class="open" href="screens/mobile-dashboard.html">OPEN ↗</a></div>
+        </div>
+        <div class="ix-phone">
+          <div class="frame"><img src="shots/mobile-monitor.png" alt="手机监控：筛选、歌单卡片、暂停与重连"></div>
+          <div class="cap"><b>监控 · 暂停与重连</b><span>筛选、按日期开关、立即检查、会话失效</span><a class="open" href="screens/mobile-monitor.html">OPEN ↗</a></div>
+        </div>
+        <div class="ix-phone">
+          <div class="frame"><img src="shots/mobile-downloads.png" alt="手机下载：进度、冷却、失败重试、本地已存在"></div>
+          <div class="cap"><b>下载 · 进度与失败</b><span>并发/等待/冷却、失败原因、跳过提示</span><a class="open" href="screens/mobile-downloads.html">OPEN ↗</a></div>
+        </div>
+        <div class="ix-phone">
+          <div class="frame"><img src="shots/mobile-player.png" alt="手机全屏播放器：封面、黑胶、歌词、HI-RES 徽章"></div>
+          <div class="cap"><b>播放 · 全屏试听</b><span>黑胶、衬线标题、歌词、下一首、播放控制</span><a class="open" href="screens/mobile-player.html">OPEN ↗</a></div>
+        </div>
+      </div>
+      <p class="ix-shots-note">SHOT METHOD · CDP 设备模拟 390×844 DPR 2，真实渲染后截取。图片为 780×1688。</p>
+    </section>
+
+    <section class="ix-section" id="states">
+      <div class="ix-sec-head">
+        <span class="ix-num">06</span>
+        <div>
+          <div class="eyebrow">States <span class="cn">状态语法</span></div>
+          <h2>异常不藏在<br><em>设置里</em></h2>
+        </div>
+        <p class="desc">每个状态都回答两件事：现在发生了什么、下一步做什么。颜色只做辅助，短句与按钮才是主信息。</p>
+      </div>
+      <div class="ix-states">
+        <table>
+          <caption class="sr-only">状态覆盖表</caption>
+          <thead><tr><th scope="col">状态</th><th scope="col">界面表达</th><th scope="col">出现屏幕</th></tr></thead>
+          <tbody>
+            <tr><td><span class="s" style="color:var(--ok)"><span class="dot"></span>健康正常</span></td><td>金色左边条 + 绿点 + 超大「2 分钟前」；右侧显示下次巡检时间。异常时左边条转琥珀/红。</td><td>桌面总览</td></tr>
+            <tr><td><span class="s" style="color:var(--warn)"><span class="dot"></span>登录失效</span></td><td>账号卡变成琥珀底；健康卡内出现「网易云登录已失效 · 2 个歌单暂停检查」+ 重新登录。</td><td>手机总览 / 监控</td></tr>
+            <tr><td><span class="s" style="color:var(--warn)"><span class="dot"></span>额度冷却</span></td><td>健康条右侧倒计时；任务行显示「等待冷却 02:14:33」，提供「切换下载源」与取消。</td><td>桌面 / 手机下载</td></tr>
+            <tr><td><span class="s" style="color:var(--bad)"><span class="dot"></span>下载失败</span></td><td>红色状态点 + 具体原因（无版权 / EACCES）+ 重试；右侧汇总卡提供「重试全部」。</td><td>桌面 / 手机下载</td></tr>
+            <tr><td><span class="s" style="color:var(--ok)"><span class="dot"></span>本地已存在</span></td><td>绿色校验勾 + 大小 + 「按大小校验 · 未重下」，与下载完成明确区分。</td><td>桌面 / 手机下载</td></tr>
+            <tr><td><span class="s" style="color:var(--muted)"><span class="dot"></span>空 / 加载</span></td><td>空状态给出登录与添加动作；骨架保留行高，避免布局跳动；不显示假数据。</td><td>组件区 / 监控空态</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ix-section" id="files">
+      <div class="ix-sec-head">
+        <span class="ix-num">07</span>
+        <div>
+          <div class="eyebrow">Delivery <span class="cn">交付文件</span></div>
+          <h2>可在本地<br><em>直接打开</em></h2>
+        </div>
+        <p class="desc">全部资源本地化：无 CDN、无外链字体、无外链图片；图标为内联 SVG，封面为 CSS 渐变。设计令牌集中在 <b>screens/assets/app.css</b>，手机层在 <b>mobile.css</b>。</p>
+      </div>
+      <div class="ix-files">
+        <div class="ix-filelist">
+          <h3>页面 / Screens</h3>
+          <ul>
+            <li><b>screens/desktop-dashboard.html</b><span>1440×900</span></li>
+            <li><b>screens/desktop-monitor.html</b><span>1440×900</span></li>
+            <li><b>screens/desktop-downloads.html</b><span>1440×900</span></li>
+            <li><b>screens/desktop-settings.html</b><span>1440×900 · 浅色</span></li>
+            <li><b>screens/mobile-dashboard.html</b><span>390×844</span></li>
+            <li><b>screens/mobile-monitor.html</b><span>390×844</span></li>
+            <li><b>screens/mobile-downloads.html</b><span>390×844</span></li>
+            <li><b>screens/mobile-player.html</b><span>390×844</span></li>
+          </ul>
+        </div>
+        <div class="ix-filelist">
+          <h3>截图 / Shots</h3>
+          <ul>
+            <li><b>shots/desktop-dashboard.png</b><span>2880×1800</span></li>
+            <li><b>shots/desktop-monitor.png</b><span>2880×1800</span></li>
+            <li><b>shots/desktop-downloads.png</b><span>2880×1800</span></li>
+            <li><b>shots/desktop-settings.png</b><span>2880×1800</span></li>
+            <li><b>shots/mobile-dashboard.png</b><span>780×1688</span></li>
+            <li><b>shots/mobile-monitor.png</b><span>780×1688</span></li>
+            <li><b>shots/mobile-downloads.png</b><span>780×1688</span></li>
+            <li><b>shots/mobile-player.png</b><span>780×1688</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="ix-note"><b>关于数据：</b>歌单名、歌名、艺人、路径、额度与时间均为设计示例，用于校验信息密度与真实感；不代表真实音乐库。品牌沿用 Music Monitor，副标「深夜唱片店」为方向名，后续可只替换 brand 区块。</div>
+    </section>
+
+    <footer class="ix-foot">
+      <span class="shop">深夜唱片店 · Music Monitor</span>
+      <span>DIRECTION A / 2026.12.04 / LOCAL-FIRST · NO CDN</span>
+    </footer>
+  </div>
+</main>
+
+<!-- inline icon sprite for component demos -->
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 4v3.4M19.8 12h-3.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5 8.2 10.7"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.8c0-3.4-2.7-5.8-6-5.8S6 6.4 6 9.8c0 4.2-1.5 5.7-1.5 5.7h15S18 14 18 9.8Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.5 6v12L9 12Z" fill="currentColor" stroke="none"/><path d="M6.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.5 6v12L15 12Z" fill="currentColor" stroke="none"/><path d="M17.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h10M4 12h10M4 17h6"/><path d="M17 8v8.2a2.4 2.4 0 1 1-2-2.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 9.5v4.5M12 17.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4 3.5 10.5l7 2.5 2.5 7Z"/><path d="M20 4 10.5 13"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0"/><circle cx="12" cy="19.3" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 12"><rect x="1" y="1.5" width="21" height="9" rx="2.2"/><rect x="3" y="3.5" width="16" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M24 4.5v3" stroke-width="2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 18 12"><rect x="1" y="8" width="2.3" height="3.5" rx=".6" fill="currentColor" stroke="none"/><rect x="5.2" y="6" width="2.3" height="5.5" rx=".6" fill="currentColor" stroke="none"/><rect x="9.4" y="3.8" width="2.3" height="7.7" rx=".6" fill="currentColor" stroke="none"/><rect x="13.6" y="1.5" width="2.3" height="10" rx=".6" fill="currentColor" stroke="none"/></symbol>
+</svg>
+</body>
+</html>

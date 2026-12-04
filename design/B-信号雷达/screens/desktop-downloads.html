@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载 · Music Monitor</title>
+<link rel="stylesheet" href="signal.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+/* ---------- downloads (light) ---------- */
+.dl-page{height:100%;display:flex;flex-direction:column;gap:10px;min-height:0}
+.dl-head{flex:0 0 38px;display:flex;align-items:center;gap:10px;min-width:0}
+.dl-head h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.dl-head .micro{font-size:8px;letter-spacing:.13em}
+.dl-head .head-right{margin-left:auto;display:flex;align-items:center;gap:7px}
+.dl-head .disk{display:flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;color:var(--muted);margin-right:4px}
+.dl-head .disk .ic{width:13px;height:13px}
+.dl-head .disk b{font-weight:500;color:var(--text-2)}
+
+.dl-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:14px}
+.dl-panel{display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.dl-panel-head{flex:0 0 45px;display:flex;align-items:center;gap:9px;padding:0 12px;border-bottom:1px solid var(--line);min-width:0}
+.dl-tabs{display:flex;align-items:center;gap:2px;padding:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px}
+.dl-tab{height:28px;padding:0 9px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:10.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.dl-tab:hover{color:var(--text-2)}
+.dl-tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(16,32,26,.08)}
+.dl-tab .n{font-family:var(--font-mono);font-size:8.5px;color:var(--faint)}
+.dl-tab[aria-selected="true"] .n{color:var(--accent)}
+.dl-filter{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0}
+.dl-select{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-size:10px;color:var(--text-2);white-space:nowrap}
+.dl-select .ic{width:12px;height:12px;color:var(--muted)}
+.dl-search{width:148px}
+.dl-search .searchbox{height:28px}
+.dl-search input{font-size:10.5px}
+.dl-search .ic{width:13px;height:13px}
+.dl-filter .icon-btn{width:28px;height:28px;border:1px solid var(--line);border-radius:5px}
+
+.dl-table-wrap{flex:1;min-height:0;overflow:hidden}
+.dl-table{table-layout:fixed;width:100%}
+.dl-table th{height:30px;padding:0 8px;text-align:left;border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:8.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--surface);white-space:nowrap}
+.dl-table td{height:56px;padding:0 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:11px;color:var(--text-2)}
+.dl-table tbody tr:last-child td{border-bottom:0}
+.dl-table tbody tr:hover td{background:var(--surface-2)}
+.dl-table .c-check{width:26px;padding-left:12px}
+.dl-table .c-platform{width:54px}
+.dl-table .c-quality{width:54px}
+.dl-table .c-progress{width:142px}
+.dl-table .c-size{width:90px}
+.dl-table .c-status{width:96px}
+.dl-table .c-act{width:42px;padding-right:12px}
+.dl-table th.c-progress,.dl-table th.c-size,.dl-table th.c-status{font-size:8px}
+.dl-table tr.row-warn td{background:color-mix(in srgb,var(--warn-soft) 58%,var(--surface))}
+.dl-table tr.row-warn td:first-child{box-shadow:inset 2px 0 0 var(--warn)}
+.dl-table tr.row-fail td{background:color-mix(in srgb,var(--danger-soft) 55%,var(--surface))}
+.dl-table tr.row-fail td:first-child{box-shadow:inset 2px 0 0 var(--danger)}
+.dl-table tr.row-local td{background:var(--surface-2)}
+.dl-table tr.row-local td:first-child{box-shadow:inset 2px 0 0 var(--line-3)}
+
+.cbx{width:14px;height:14px;border-radius:3px;border:1px solid var(--line-3);background:var(--surface);display:grid;place-items:center;color:transparent;padding:0;flex:0 0 auto}
+.cbx .ic{width:9px;height:9px}
+.cbx[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cbx:hover{border-color:var(--accent)}
+
+.track{display:flex;align-items:center;gap:8px;min-width:0}
+.track .cover{width:30px;height:30px;border-radius:3px}
+.track .body{min-width:0}
+.tr-title{font-size:11.5px;font-weight:600;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.tr-meta{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:8.3px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-meta .path{font-family:var(--font-mono);font-size:8px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-meta .sep{width:2px;height:2px;border-radius:50%;background:var(--line-3);flex:0 0 auto}
+.tr-flag{font-family:var(--font-mono);font-size:7.5px;color:var(--danger);letter-spacing:.02em}
+
+.prog-cell{display:flex;align-items:center;gap:6px}
+.prog-cell .prog{height:4px;flex:1}
+.prog-cell .pv{font-family:var(--font-mono);font-size:8.5px;color:var(--text-2);min-width:26px;text-align:right}
+.sz-main{font-family:var(--font-mono);font-size:8.5px;color:var(--text-2);white-space:nowrap;line-height:1.2}
+.sz-sub{font-family:var(--font-mono);font-size:7.5px;color:var(--faint);margin-top:2px;white-space:nowrap;line-height:1.2}
+.st-cell{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.st-cell .status{font-size:9.5px}
+.st-cell .status::before{width:4px;height:4px}
+.st-sub{font-family:var(--font-mono);font-size:7.5px;color:var(--faint);white-space:nowrap;letter-spacing:.01em}
+.c-act .icon-btn{width:24px;height:24px;border-radius:4px;margin-left:auto}
+.c-act .icon-btn .ic{width:13px;height:13px}
+
+.dl-batch{flex:0 0 44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.dl-batch .sel{font-size:9.5px;color:var(--muted)}
+.dl-batch .sel b{font-family:var(--font-mono);font-weight:500;color:var(--text)}
+.dl-batch .btn{height:25px;font-size:9.5px;padding:0 8px}
+.dl-batch .btn .ic{width:12px;height:12px}
+.dl-batch .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.dl-batch .total{font-family:var(--font-mono);font-size:8px;color:var(--faint)}
+.dl-batch .hint{font-size:8.5px;color:var(--faint)}
+
+/* queue instrument */
+.q-panel{display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.q-head{flex:0 0 43px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line)}
+.q-head .micro{font-size:7.5px;letter-spacing:.14em}
+.q-head h2{font-size:12px;font-weight:600;letter-spacing:.01em;margin-left:2px}
+.q-head .status{margin-left:auto;font-size:8.5px}
+.q-load{flex:0 0 98px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line)}
+.load-ring{position:relative;width:64px;height:64px;flex:0 0 auto}
+.load-ring svg{width:64px;height:64px;display:block}
+.load-ring .ring-txt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.load-ring .ring-txt b{font-family:var(--font-mono);font-size:17px;font-weight:500;line-height:1;letter-spacing:-.03em;color:var(--text)}
+.load-ring .ring-txt small{font-family:var(--font-mono);font-size:8px;color:var(--muted);display:block;margin-top:2px}
+.q-load-info{min-width:0}
+.q-load-info .micro{font-size:7.5px}
+.q-load-info strong{display:block;font-family:var(--font-mono);font-size:14px;font-weight:500;margin-top:3px;letter-spacing:-.01em}
+.q-load-info .meter{margin-top:6px;width:86px}
+.q-load-info .sub{font-size:8.5px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.q-speed{flex:0 0 96px;padding:10px 14px 8px;border-bottom:1px solid var(--line);min-width:0}
+.q-speed .row-between{width:100%}
+.q-speed .row-between .status{font-size:8.5px}
+.q-speed .val{font-family:var(--font-mono);font-size:12.5px;color:var(--text);letter-spacing:-.02em}
+.q-speed .spark{height:34px;margin-top:5px}
+.q-speed .foot{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:7.5px;color:var(--faint);margin-top:2px}
+.q-stats{flex:0 0 64px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+.q-stat{padding:8px 0 0 12px;border-right:1px solid var(--line);min-width:0}
+.q-stat:last-child{border-right:0}
+.q-stat .micro{font-size:7px;letter-spacing:.08em;white-space:nowrap}
+.q-stat b{display:block;font-family:var(--font-mono);font-size:15px;font-weight:500;line-height:1.1;margin-top:3px;letter-spacing:-.02em}
+.q-stat.warn b{color:var(--warn)}
+.q-stat.danger b{color:var(--danger)}
+.q-cooldown{flex:0 0 106px;margin:10px 12px 0;padding:9px 10px;border:1px solid var(--warn-line);border-radius:6px;background:var(--warn-soft);position:relative;overflow:hidden}
+.q-cooldown .top{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--warn)}
+.q-cooldown .top .ic{width:12px;height:12px}
+.q-cooldown .top .tag{margin-left:auto;height:16px;font-size:7.5px;background:transparent}
+.q-cooldown .clock{font-family:var(--font-mono);font-size:20px;font-weight:500;letter-spacing:-.02em;color:var(--text);margin-top:5px;line-height:1.05}
+.q-cooldown .note{font-size:8px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-batch{flex:1;min-height:0;margin:10px 12px 0;border:1px solid var(--line);border-radius:6px;padding:9px 10px;background:var(--surface-2);display:flex;flex-direction:column;min-width:0}
+.q-batch .top{display:flex;align-items:center;gap:6px}
+.q-batch .micro{font-size:7.5px;letter-spacing:.12em}
+.q-batch .time{margin-left:auto;font-family:var(--font-mono);font-size:7.5px;color:var(--faint)}
+.q-batch .pl{font-size:10.5px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-batch .meta{font-size:8.5px;color:var(--muted);margin-top:2px}
+.blocks{display:flex;gap:2px;margin-top:8px;height:16px}
+.blocks i{flex:1;border-radius:1px;background:var(--accent);opacity:.85}
+.blocks i.bad{background:var(--danger);opacity:.9}
+.blocks i.idle{background:var(--line-2);opacity:.65}
+.q-batch .legend{display:flex;justify-content:space-between;font-size:8px;color:var(--muted);margin-top:5px}
+.q-batch .legend b{font-family:var(--font-mono);font-weight:500;color:var(--text-2)}
+.batch-stats{display:flex;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:8px;color:var(--muted)}
+.batch-stats b{font-family:var(--font-mono);font-weight:500;color:var(--text-2)}
+.batch-prog{display:flex;align-items:center;gap:7px;margin-top:8px}
+.batch-prog .prog{height:4px;flex:1}
+.batch-prog span{font-family:var(--font-mono);font-size:7.5px;color:var(--muted);white-space:nowrap}
+.batch-target{display:flex;align-items:center;gap:4px;margin-top:7px;font-family:var(--font-mono);font-size:7.5px;color:var(--faint);white-space:nowrap;overflow:hidden}
+.batch-target span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-target .ic{width:10px;height:10px;flex:0 0 auto}
+.q-batch .link{margin-top:auto;display:flex;align-items:center;gap:2px;font-size:9px;color:var(--accent);padding-top:6px}
+.q-batch .link .ic{width:11px;height:11px}
+.q-foot{flex:0 0 40px;display:flex;align-items:center;gap:6px;padding:0 14px;border-top:1px solid var(--line);font-family:var(--font-mono);font-size:7.5px;color:var(--faint);white-space:nowrap}
+.q-foot .dot{width:3px;height:3px;border-radius:50%;background:var(--line-3)}
+.q-foot .right{margin-left:auto;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9.2" opacity=".35"/><circle cx="12" cy="12" r="5.2" opacity=".6"/><path d="M12 12l6.3-6.3"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="8" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <div><div class="brand-name">MUSIC MONITOR</div><div class="brand-sub">歌单监控台 · B</div></div>
+    </div>
+    <div class="side-sec">Operate</div>
+    <nav class="side-nav" aria-label="运营">
+      <a class="nav-item" href="desktop-dashboard.html"><span class="ic ic-gauge" aria-hidden="true"></span>总览</a>
+      <a class="nav-item" href="desktop-monitor.html"><span class="ic ic-layers" aria-hidden="true"></span>监控<span class="nav-badge">6</span></a>
+      <a class="nav-item" href="desktop-downloads.html" aria-current="page"><span class="ic ic-download" aria-hidden="true"></span>下载<span class="nav-badge">3</span></a>
+      <a class="nav-item" href="#"><span class="ic ic-search" aria-hidden="true"></span>搜索</a>
+    </nav>
+    <div class="side-sec">System</div>
+    <nav class="side-nav" aria-label="系统">
+      <a class="nav-item" href="desktop-settings.html"><span class="ic ic-sliders" aria-hidden="true"></span>配置<span class="nav-badge warn">1</span></a>
+      <a class="nav-item" href="#"><span class="ic ic-terminal" aria-hidden="true"></span>日志</a>
+    </nav>
+    <div class="side-foot">
+      <div class="station">
+        <div class="station-top"><span class="station-code">MM-6696</span><span class="status status-live" style="font-size:8.5px">在线</span></div>
+        <div class="station-ip">192.168.1.2:6696</div>
+        <div class="station-uptime"><span>运行 <b>6d 04h</b></span><span>v2.0.0-rc1</span></div>
+      </div>
+      <div class="theme-seg" role="group" aria-label="主题">
+        <button type="button" aria-pressed="false" aria-label="跟随系统"><span class="mono" style="font-size:9px;letter-spacing:.06em">AUTO</span></button>
+        <button type="button" aria-pressed="true" aria-label="浅色主题"><span class="ic ic-sun" aria-hidden="true"></span></button>
+        <button type="button" aria-pressed="false" aria-label="深色主题"><span class="ic ic-moon" aria-hidden="true"></span></button>
+      </div>
+      <div class="side-user">
+        <span class="avatar" aria-hidden="true">泽</span>
+        <div><div class="u-name">阿泽</div><div class="u-sub">管理员 · 本机</div></div>
+        <button class="icon-btn" type="button" aria-label="账户菜单"><span class="ic ic-more" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <div class="page-id">
+        <div class="page-kicker"><span class="sq"></span>DOWNLOADS / 03 · 3 ACTIVE · 2 FAILED</div>
+        <h1 class="page-title">下载</h1>
+      </div>
+      <div class="top-actions">
+        <label class="searchbox top-search">
+          <span class="ic ic-search" aria-hidden="true"></span>
+          <input type="search" placeholder="搜索歌名、歌手、目录…" aria-label="搜索下载任务">
+          <kbd>CTRL K</kbd>
+        </label>
+        <span class="live-pill"><span class="dot"></span>SSE <b>LIVE</b></span>
+        <span class="clock"><b>23:58:42</b> CST</span>
+        <button class="icon-btn" type="button" aria-label="切换主题"><span class="ic ic-sun" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="通知，2 条未读"><span class="ic ic-bell" aria-hidden="true"></span><span class="alert-dot"></span></button>
+        <span class="avatar top-avatar" aria-hidden="true">泽</span>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <div class="dl-page">
+        <div class="dl-head">
+          <h2>任务队列</h2>
+          <span class="micro">TASKS / 52</span>
+          <span class="status status-live">SSE 实时</span>
+          <div class="head-right">
+            <span class="disk"><span class="ic ic-drive" aria-hidden="true"></span><b>412.6 GB</b> 可用</span>
+            <button class="btn btn-outline-danger" type="button"><span class="ic ic-refresh" aria-hidden="true"></span>重试失败 2</button>
+            <button class="btn btn-ghost" type="button"><span class="ic ic-trash" aria-hidden="true"></span>清理已完成</button>
+            <button class="icon-btn" type="button" aria-label="更多任务操作"><span class="ic ic-more" aria-hidden="true"></span></button>
+          </div>
+        </div>
+
+        <div class="dl-layout">
+          <section class="panel dl-panel" aria-labelledby="dl-title">
+            <div class="dl-panel-head">
+              <h2 class="sr-only" id="dl-title">任务列表</h2>
+              <div class="dl-tabs" role="tablist" aria-label="任务状态">
+                <button class="dl-tab" role="tab" aria-selected="true">全部<span class="n">52</span></button>
+                <button class="dl-tab" role="tab" aria-selected="false">进行中<span class="n">3</span></button>
+                <button class="dl-tab" role="tab" aria-selected="false">已完成<span class="n">47</span></button>
+                <button class="dl-tab" role="tab" aria-selected="false">失败<span class="n">2</span></button>
+              </div>
+              <div class="dl-filter">
+                <button class="dl-select" type="button"><span class="ic ic-filter" aria-hidden="true"></span>全部平台<span class="ic ic-chevron-down" aria-hidden="true"></span></button>
+                <label class="searchbox dl-search"><span class="ic ic-search" aria-hidden="true"></span><input type="search" placeholder="筛选任务…" aria-label="筛选任务"></label>
+                <button class="icon-btn" type="button" aria-label="更多筛选"><span class="ic ic-sliders" aria-hidden="true"></span></button>
+              </div>
+            </div>
+
+            <div class="dl-table-wrap">
+              <table class="dl-table">
+                <thead>
+                  <tr>
+                    <th class="c-check"><span class="sr-only">选择</span></th>
+                    <th scope="col">曲目 / 保存目录</th>
+                    <th scope="col" class="c-platform">平台</th>
+                    <th scope="col" class="c-quality">音质</th>
+                    <th scope="col" class="c-progress">进度</th>
+                    <th scope="col" class="c-size">大小 / 速度</th>
+                    <th scope="col" class="c-status">状态</th>
+                    <th scope="col" class="c-act"><span class="sr-only">操作</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 暧昧"></button></td>
+                    <td><div class="track"><div class="cover cv-b" aria-hidden="true"></div><div class="body"><div class="tr-title">暧昧</div><div class="tr-meta"><span>王菲</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/王菲</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-master">MASTER</span></td>
+                    <td><div class="prog-cell"><div class="prog" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="暧昧 下载进度 72%"><i style="width:72%"></i></div><span class="pv">72%</span></div></td>
+                    <td><div class="sz-main">8.2 / 11.4 MB</div><div class="sz-sub">6.4 MB/s</div></td>
+                    <td><div class="st-cell"><span class="status status-live">下载中</span><span class="st-sub">00:00:18</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="取消 暧昧 的下载"><span class="ic ic-x" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 小半"></button></td>
+                    <td><div class="track"><div class="cover cv-e" aria-hidden="true"></div><div class="body"><div class="tr-title">小半</div><div class="tr-meta"><span>陈粒</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/陈粒</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" aria-label="小半 下载进度 38%"><i style="width:38%"></i></div><span class="pv">38%</span></div></td>
+                    <td><div class="sz-main">12.1 / 31.8 MB</div><div class="sz-sub">3.1 MB/s</div></td>
+                    <td><div class="st-cell"><span class="status status-live">下载中</span><span class="st-sub">00:00:26</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="取消 小半 的下载"><span class="ic ic-x" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr class="row-warn">
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 My Jinji"></button></td>
+                    <td><div class="track"><div class="cover cv-i" aria-hidden="true"></div><div class="body"><div class="tr-title">My Jinji <span class="tag tag-warn" style="height:15px;font-size:7px">冷却</span></div><div class="tr-meta"><span>落日飞车</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/落日飞车</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-master">MASTER</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:0%"></i></div><span class="pv">—</span></div></td>
+                    <td><div class="sz-main">0 / 9.8 MB</div><div class="sz-sub">等待额度</div></td>
+                    <td><div class="st-cell"><span class="status status-warn">等待冷却</span><span class="st-sub">06:42:18</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="查看 My Jinji 的冷却信息"><span class="ic ic-clock" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr class="row-fail">
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 秦皇岛"></button></td>
+                    <td><div class="track"><div class="cover cv-f" aria-hidden="true"></div><div class="body"><div class="tr-title">秦皇岛 <span class="tr-flag">重试 2/3</span></div><div class="tr-meta"><span>万能青年旅店</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/万能青年旅店</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog danger"><i style="width:0%"></i></div><span class="pv">—</span></div></td>
+                    <td><div class="sz-main">—</div><div class="sz-sub">源返回 404</div></td>
+                    <td><div class="st-cell"><span class="status status-danger">失败</span><span class="st-sub">23:54:06</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="重试 秦皇岛"><span class="ic ic-refresh" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 大风吹"></button></td>
+                    <td><div class="track"><div class="cover cv-d" aria-hidden="true"></div><div class="body"><div class="tr-title">大风吹</div><div class="tr-meta"><span>草东没有派对</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/丑奴儿</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:100%"></i></div><span class="pv">100%</span></div></td>
+                    <td><div class="sz-main">42.8 MB</div><div class="sz-sub">已写标签</div></td>
+                    <td><div class="st-cell"><span class="status status-ok">已完成</span><span class="st-sub">23:48:12</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="打开 大风吹 所在位置"><span class="ic ic-folder" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr class="row-local">
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 水星记"></button></td>
+                    <td><div class="track"><div class="cover cv-g" aria-hidden="true"></div><div class="body"><div class="tr-title">水星记</div><div class="tr-meta"><span>郭顶</span><span class="sep"></span><span class="path">/vol1/1000/music/网易云/郭顶</span></div></div></div></td>
+                    <td><span class="plat plat-ne"><span class="ic ic-note"></span>网易云</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:100%"></i></div><span class="pv">—</span></div></td>
+                    <td><div class="sz-main">31.6 MB</div><div class="sz-sub">本地文件</div></td>
+                    <td><div class="st-cell"><span class="status status-idle">已存在</span><span class="st-sub">校验通过 · 跳过</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="打开 水星记 所在位置"><span class="ic ic-folder" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 海浪"></button></td>
+                    <td><div class="track"><div class="cover cv-c" aria-hidden="true"></div><div class="body"><div class="tr-title">海浪</div><div class="tr-meta"><span>deca joins</span><span class="sep"></span><span class="path">/vol1/1000/music/网易云/deca joins</span></div></div></div></td>
+                    <td><span class="plat plat-ne"><span class="ic ic-note"></span>网易云</span></td>
+                    <td><span class="tag tag-master">MASTER</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:100%"></i></div><span class="pv">100%</span></div></td>
+                    <td><div class="sz-main">51.2 MB</div><div class="sz-sub">已写封面</div></td>
+                    <td><div class="st-cell"><span class="status status-ok">已完成</span><span class="st-sub">23:41:37</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="打开 海浪 所在位置"><span class="ic ic-folder" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 关于郑州的记忆"></button></td>
+                    <td><div class="track"><div class="cover cv-h" aria-hidden="true"></div><div class="body"><div class="tr-title">关于郑州的记忆</div><div class="tr-meta"><span>李志</span><span class="sep"></span><span class="path">/vol1/1000/music/网易云/李志</span></div></div></div></td>
+                    <td><span class="plat plat-ne"><span class="ic ic-note"></span>网易云</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:100%"></i></div><span class="pv">100%</span></div></td>
+                    <td><div class="sz-main">38.6 MB</div><div class="sz-sub">已写歌词</div></td>
+                    <td><div class="st-cell"><span class="status status-ok">已完成</span><span class="st-sub">23:37:20</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="打开 关于郑州的记忆 所在位置"><span class="ic ic-folder" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr>
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 杀死那个石家庄人"></button></td>
+                    <td><div class="track"><div class="cover cv-a" aria-hidden="true"></div><div class="body"><div class="tr-title">杀死那个石家庄人</div><div class="tr-meta"><span>万能青年旅店</span><span class="sep"></span><span class="path">/vol1/1000/music/QQ/万能青年旅店</span></div></div></div></td>
+                    <td><span class="plat plat-qq"><span class="ic ic-note"></span>QQ</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog quiet"><i style="width:100%"></i></div><span class="pv">100%</span></div></td>
+                    <td><div class="sz-main">36.4 MB</div><div class="sz-sub">已写标签</div></td>
+                    <td><div class="st-cell"><span class="status status-ok">已完成</span><span class="st-sub">23:32:08</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="打开 杀死那个石家庄人 所在位置"><span class="ic ic-folder" aria-hidden="true"></span></button></td>
+                  </tr>
+
+                  <tr class="row-fail">
+                    <td class="c-check"><button class="cbx" role="checkbox" aria-checked="false" aria-label="选择 南方姑娘"></button></td>
+                    <td><div class="track"><div class="cover cv-b" aria-hidden="true"></div><div class="body"><div class="tr-title">南方姑娘 <span class="tr-flag">重试 1/3</span></div><div class="tr-meta"><span>赵雷</span><span class="sep"></span><span class="path">/vol1/1000/music/网易云/赵雷</span></div></div></div></td>
+                    <td><span class="plat plat-ne"><span class="ic ic-note"></span>网易云</span></td>
+                    <td><span class="tag tag-flac">FLAC</span></td>
+                    <td><div class="prog-cell"><div class="prog danger"><i style="width:0%"></i></div><span class="pv">—</span></div></td>
+                    <td><div class="sz-main">—</div><div class="sz-sub">请求超时</div></td>
+                    <td><div class="st-cell"><span class="status status-danger">失败</span><span class="st-sub">23:29:44</span></div></td>
+                    <td class="c-act"><button class="icon-btn" type="button" aria-label="重试 南方姑娘"><span class="ic ic-refresh" aria-hidden="true"></span></button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="dl-batch">
+              <button class="cbx" role="checkbox" aria-checked="false" aria-label="全选当前任务"></button>
+              <span class="sel">全选</span>
+              <span class="dot-sep"></span>
+              <span class="sel">已选 <b>0</b> 项</span>
+              <div class="right">
+                <span class="total">共 52 项 · 显示 10</span>
+                <button class="btn" type="button" disabled><span class="ic ic-x" aria-hidden="true"></span>批量取消</button>
+                <button class="btn" type="button" disabled><span class="ic ic-refresh" aria-hidden="true"></span>批量重试</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="panel q-panel" aria-labelledby="q-title">
+            <div class="q-head">
+              <div><div class="micro">QUEUE / LIVE</div></div>
+              <h2 id="q-title">队列状态</h2>
+              <span class="status status-live">实时</span>
+            </div>
+
+            <div class="q-load">
+              <div class="load-ring" aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="4"/>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="98 163.4" transform="rotate(-90 32 32)"/>
+                  <circle cx="32" cy="32" r="19" fill="none" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="1 4"/>
+                </svg>
+                <div class="ring-txt"><div><b>3</b><small>/ 5</small></div></div>
+              </div>
+              <div class="q-load-info">
+                <div class="micro">CONCURRENCY</div>
+                <strong>3 / 5 并发</strong>
+                <div class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+                <div class="sz-sub">等待 2 · 冷却 1 · 重试 2</div>
+              </div>
+            </div>
+
+            <div class="q-speed">
+              <div class="row-between"><span class="status status-live">下载速度</span><span class="val">9.6 MB/s</span></div>
+              <svg class="spark" viewBox="0 0 220 40" preserveAspectRatio="none" aria-hidden="true">
+                <path class="area" d="M0 34 L14 30 L28 32 L42 26 L56 28 L70 18 L84 22 L98 14 L112 19 L126 9 L140 16 L154 11 L168 13 L182 7 L196 12 L210 9 L220 10 L220 40 L0 40 Z"/>
+                <path class="line" d="M0 34 L14 30 L28 32 L42 26 L56 28 L70 18 L84 22 L98 14 L112 19 L126 9 L140 16 L154 11 L168 13 L182 7 L196 12 L210 9 L220 10"/>
+              </svg>
+              <div class="foot"><span>今日流量 12.4 GB</span><span>峰值 18.2 MB/s</span></div>
+            </div>
+
+            <div class="q-stats">
+              <div class="q-stat"><span class="micro">等待</span><b>2</b></div>
+              <div class="q-stat warn"><span class="micro">冷却</span><b>1</b></div>
+              <div class="q-stat danger"><span class="micro">失败</span><b>2</b></div>
+              <div class="q-stat"><span class="micro">今日完成</span><b>47</b></div>
+            </div>
+
+            <div class="q-cooldown">
+              <div class="top"><span class="ic ic-clock" aria-hidden="true"></span>额度冷却<span class="tag tag-warn">QQ 官方渠道</span></div>
+              <div class="clock">06:42:18</div>
+              <div class="note">额度用尽 · 明日 06:40 自动恢复</div>
+            </div>
+
+            <div class="q-batch">
+              <div class="top"><span class="micro">LAST BATCH / 23:56</span><span class="time">BATCH 1204</span></div>
+              <div class="pl">我喜欢的音乐</div>
+              <div class="meta">12 首新增 · 11 已入库 · 1 失败</div>
+              <div class="blocks" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="bad"></i>
+              </div>
+              <div class="legend"><span>完成 <b>11</b></span><span>失败 <b style="color:var(--danger)">1</b></span><span>用时 <b>4m 12s</b></span></div>
+              <div class="batch-stats"><span>标签 <b>11</b></span><span>封面 <b>11</b></span><span>歌词 <b>9</b></span><span>3.8 GB</span></div>
+              <div class="batch-prog"><div class="prog"><i style="width:92%"></i></div><span>11 / 12</span></div>
+              <div class="batch-target"><span class="ic ic-folder" aria-hidden="true"></span>/vol1/1000/music/QQ/我喜欢</div>
+              <a class="link" href="#">查看批次详情<span class="ic ic-chevron-right" aria-hidden="true"></span></a>
+            </div>
+
+            <div class="q-foot">
+              <span>源 官方 → 洛雪回退</span><span class="dot"></span><span>超时 60s</span><span class="right">3 workers</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <footer class="player" aria-label="播放条">
+      <div class="now">
+        <div class="cover cv-d" aria-hidden="true"></div>
+        <div class="now-body">
+          <div class="now-title">大风吹</div>
+          <div class="now-sub">草东没有派对 · 丑奴儿 <span class="dot-sep"></span> <span class="plat plat-qq"><span class="ic ic-note"></span>本地 FLAC</span></div>
+        </div>
+        <button class="icon-btn heart is-on" type="button" aria-label="取消收藏" aria-pressed="true"><span class="ic ic-heart" aria-hidden="true"></span></button>
+      </div>
+      <div class="player-center">
+        <div class="pc-controls">
+          <button class="icon-btn" type="button" aria-label="随机播放"><span class="ic ic-shuffle" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="上一首"><span class="ic ic-prev" aria-hidden="true"></span></button>
+          <button class="btn-play" type="button" aria-label="暂停"><span class="ic ic-pause" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="下一首"><span class="ic ic-next" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="循环模式：列表循环"><span class="ic ic-repeat" aria-hidden="true"></span></button>
+        </div>
+        <div class="pc-seek">
+          <span class="t">01:24</span>
+          <div class="wave-seek" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="232" aria-valuenow="84" tabindex="0">
+            <svg class="wave-svg" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+              <defs><clipPath id="played-dl"><rect x="0" y="0" width="148" height="24"/></clipPath></defs>
+              <path d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20"/>
+              <path class="played" d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20" clip-path="url(#played-dl)"/>
+            </svg>
+            <span class="seek-pin" aria-hidden="true"></span><span class="seek-dot" aria-hidden="true"></span>
+          </div>
+          <span class="t">03:52</span>
+        </div>
+      </div>
+      <div class="player-right">
+        <div class="quality"><span class="tag tag-master">MASTER</span><span class="q-sub">FLAC · 24BIT / 96KHZ</span></div>
+        <div class="volume" title="音量 62%"><span class="ic ic-volume" aria-hidden="true"></span><div class="vol-track" aria-hidden="true"><i></i><b></b></div></div>
+        <button class="icon-btn" type="button" aria-label="歌词"><span class="ic ic-lyrics" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="播放队列"><span class="ic ic-queue" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="展开播放器"><span class="ic ic-chevron-up" aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

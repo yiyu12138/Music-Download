@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>下载 · Music Monitor 深夜唱片店</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/mobile.css">
+</head>
+<body class="mobile">
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 4v3.4M19.8 12h-3.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5 8.2 10.7"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.8c0-3.4-2.7-5.8-6-5.8S6 6.4 6 9.8c0 4.2-1.5 5.7-1.5 5.7h15S18 14 18 9.8Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 9.5v4.5M12 17.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h11M8 12h11M8 18h11M4.5 6h.2M4.5 12h.2M4.5 18h.2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0"/><circle cx="12" cy="19.3" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 12"><rect x="1" y="1.5" width="21" height="9" rx="2.2"/><rect x="3" y="3.5" width="16" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M24 4.5v3" stroke-width="2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 18 12"><rect x="1" y="8" width="2.3" height="3.5" rx=".6" fill="currentColor" stroke="none"/><rect x="5.2" y="6" width="2.3" height="5.5" rx=".6" fill="currentColor" stroke="none"/><rect x="9.4" y="3.8" width="2.3" height="7.7" rx=".6" fill="currentColor" stroke="none"/><rect x="13.6" y="1.5" width="2.3" height="10" rx=".6" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="screen m-screen">
+  <div class="m-status">
+    <span>23:47</span>
+    <span class="right">
+      <svg aria-hidden="true" style="width:15px;height:11px"><use href="#i-signal"/></svg>
+      <svg aria-hidden="true" style="width:14px;height:11px"><use href="#i-wifi"/></svg>
+      <svg class="battery" aria-hidden="true"><use href="#i-battery"/></svg>
+    </span>
+  </div>
+
+  <div class="m-body">
+    <header class="m-header">
+      <div>
+        <div class="m-eyebrow">Downloads · 下载任务</div>
+        <h1>下载台</h1>
+        <p class="sub">3 进行中 · 1 冷却 · 2 失败 · 今日 18 首</p>
+      </div>
+      <div class="m-header-actions">
+        <button class="icon-btn" type="button" style="width:38px;height:38px" aria-label="批量选择"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+      </div>
+    </header>
+
+    <div class="m-tabs" role="tablist" aria-label="任务状态">
+      <button class="m-tab-btn" role="tab" aria-selected="true">进行中 <span class="n">3</span></button>
+      <button class="m-tab-btn" role="tab" aria-selected="false">已完成 <span class="n">18</span></button>
+      <button class="m-tab-btn" role="tab" aria-selected="false">失败 <span class="n">2</span></button>
+    </div>
+
+    <div class="m-queue" style="margin-top:9px">
+      <div><div class="k">并发</div><div class="v gold">2<small>/ 3</small></div></div>
+      <div><div class="k">等待</div><div class="v">3<small>首</small></div></div>
+      <div><div class="k">冷却剩余</div><div class="v warn">02:14:33</div></div>
+    </div>
+
+    <div class="card card--flush" style="margin-top:10px">
+      <div class="m-dl-card">
+        <div class="m-dl-top">
+          <span class="mini-spinner" aria-hidden="true"></span>
+          <div class="cover art-7"><span class="cv-tag">MM-0A7</span></div>
+          <div class="m-dl-info">
+            <b>晚风心里吹</b>
+            <div class="sub">阿梨粤 · FLAC · 52.1 MB</div>
+            <div class="progress"><i style="width:68%"></i></div>
+          </div>
+          <div class="m-dl-pct"><b>68%</b><span>6.2 MB/s</span></div>
+        </div>
+        <div class="m-dl-foot">
+          <span class="path">/vol1/1000/music/我喜欢</span>
+          <span class="right"><span class="mono">剩余 8 秒</span><button class="icon-btn" type="button" style="width:28px;height:28px" aria-label="取消 晚风心里吹"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        </div>
+      </div>
+
+      <div class="m-dl-card">
+        <div class="m-dl-top">
+          <span class="mini-spinner" aria-hidden="true"></span>
+          <div class="cover art-5"><span class="cv-tag">MM-0B2</span></div>
+          <div class="m-dl-info">
+            <b>富士山下</b>
+            <div class="sub">陈奕迅 · MASTER · 34.8 MB</div>
+            <div class="progress"><i style="width:42%"></i></div>
+          </div>
+          <div class="m-dl-pct"><b>42%</b><span>3.8 MB/s</span></div>
+        </div>
+        <div class="m-dl-foot">
+          <span class="path">/vol1/1000/music/我喜欢/2026-12-04</span>
+          <span class="right"><span class="mono">剩余 12 秒</span><button class="icon-btn" type="button" style="width:28px;height:28px" aria-label="取消 富士山下"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        </div>
+      </div>
+
+      <div class="m-dl-card" style="background:linear-gradient(90deg,rgba(223,169,104,.07),transparent 75%)">
+        <div class="m-dl-top">
+          <span class="beacon beacon--warn" aria-hidden="true"></span>
+          <div class="cover art-3"><span class="cv-tag">MM-0D4</span></div>
+          <div class="m-dl-info">
+            <b>十面埋伏</b>
+            <div class="sub" style="color:var(--warn)">陈奕迅 · QQ 官方额度用尽</div>
+            <div class="progress progress--warn"><i style="width:18%"></i></div>
+          </div>
+          <div class="m-dl-pct"><b style="color:var(--warn)">等待</b><span>02:14:33</span></div>
+        </div>
+        <div class="m-dl-foot">
+          <span class="path">/vol1/1000/music/我喜欢</span>
+          <span class="right"><button class="link" type="button" style="font-size:9px">切换下载源 <svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-fail-card">
+      <div class="m-fail-top">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <b>First Love</b><span>宇多田ヒカル</span>
+        <button class="link" type="button">重试 <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="m-fail-reason">官方无版权，回退源未命中 <span class="mono">05:12</span></div>
+      <div class="m-fail-more">另有 1 个失败：暗涌 · 目标目录无写入权限 <button class="link" type="button" style="margin-left:auto;font-size:9px">查看全部 <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
+    </div>
+    <div class="m-skip-line">
+      <span class="beacon beacon--ok" aria-hidden="true"></span>
+      <div><b>杀死那个石家庄人</b><span>本地已存在 · 32.4 MB · 14:02 跳过</span></div>
+      <span class="badge">未重复下载</span>
+    </div>
+  </div>
+
+  <div class="m-mini" role="group" aria-label="迷你播放条">
+    <div class="cover art-7"><span class="cv-tag">MM-PL4</span></div>
+    <div class="m-mini-main"><b>雨夜曼彻斯特</b><span>陈婧霏 · HI-RES</span></div>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button class="play" type="button" aria-label="暂停"><svg class="ic ic--fill" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <a class="expand" href="mobile-player.html" aria-label="展开播放器"><svg class="ic" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></a>
+    <div class="progress" aria-hidden="true"><i style="width:41%"></i></div>
+  </div>
+
+  <nav class="m-tabbar" aria-label="主导航">
+    <a class="m-tab" href="mobile-dashboard.html"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>总览</a>
+    <a class="m-tab" href="mobile-monitor.html"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg>监控</a>
+    <a class="m-tab" href="mobile-downloads.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
+    <a class="m-tab" href="#search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索</a>
+    <a class="m-tab" href="#settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>配置</a>
+  </nav>
+</div>
+<div class="grain" aria-hidden="true"></div>
+</body>
+</html>

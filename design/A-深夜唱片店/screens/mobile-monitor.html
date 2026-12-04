@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>监控 · Music Monitor 深夜唱片店</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/mobile.css">
+</head>
+<body class="mobile">
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 4v3.4M19.8 12h-3.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5 8.2 10.7"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.8c0-3.4-2.7-5.8-6-5.8S6 6.4 6 9.8c0 4.2-1.5 5.7-1.5 5.7h15S18 14 18 9.8Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 9.5v4.5M12 17.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0"/><circle cx="12" cy="19.3" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 12"><rect x="1" y="1.5" width="21" height="9" rx="2.2"/><rect x="3" y="3.5" width="16" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M24 4.5v3" stroke-width="2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 18 12"><rect x="1" y="8" width="2.3" height="3.5" rx=".6" fill="currentColor" stroke="none"/><rect x="5.2" y="6" width="2.3" height="5.5" rx=".6" fill="currentColor" stroke="none"/><rect x="9.4" y="3.8" width="2.3" height="7.7" rx=".6" fill="currentColor" stroke="none"/><rect x="13.6" y="1.5" width="2.3" height="10" rx=".6" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="screen m-screen">
+  <div class="m-status">
+    <span>23:47</span>
+    <span class="right">
+      <svg aria-hidden="true" style="width:15px;height:11px"><use href="#i-signal"/></svg>
+      <svg aria-hidden="true" style="width:14px;height:11px"><use href="#i-wifi"/></svg>
+      <svg class="battery" aria-hidden="true"><use href="#i-battery"/></svg>
+    </span>
+  </div>
+
+  <div class="m-body">
+    <header class="m-header">
+      <div>
+        <div class="m-eyebrow">Monitor · 歌单监控</div>
+        <h1>正在听的唱片</h1>
+        <p class="sub"><b style="color:var(--text-2)">6</b> 个歌单 · 4 正常 · <span style="color:var(--warn)">2 暂停</span></p>
+      </div>
+      <div class="m-header-actions">
+        <button class="btn btn-primary" type="button" style="width:44px;height:44px;min-height:44px;padding:0;border-radius:50%" aria-label="添加监控"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      </div>
+    </header>
+
+    <div class="m-filter" role="group" aria-label="筛选歌单">
+      <button class="chip" type="button" aria-pressed="true">全部 <span class="count">6</span></button>
+      <button class="chip" type="button" aria-pressed="false">QQ 音乐 <span class="count">3</span></button>
+      <button class="chip" type="button" aria-pressed="false">网易云 <span class="count">3</span></button>
+      <button class="chip" type="button" aria-pressed="false">已暂停 <span class="count">2</span></button>
+    </div>
+
+    <div class="m-summary">
+      <span class="beacon" aria-hidden="true"></span>
+      <span>上次检查 <b style="color:var(--text-2);font-weight:500">2 分钟前</b></span>
+      <span class="right">下次 13:02</span>
+    </div>
+
+    <div class="card card--flush" style="margin-top:10px">
+      <article class="m-pl-card">
+        <div class="m-pl-top">
+          <div class="cover art-1"><span class="cv-tag">MM-001</span></div>
+          <div class="m-pl-info">
+            <b>我喜欢</b>
+            <div class="meta"><span class="badge badge--qq">QQ 音乐</span><span>277 首</span><span class="sep"></span><span class="gold">本批 +12</span></div>
+            <div class="path">/vol1/1000/music/我喜欢</div>
+          </div>
+          <div class="m-pl-right"><div class="t">上次检查</div><div class="n">2 分钟前</div></div>
+        </div>
+        <div class="m-pl-foot">
+          <label class="switch switch--sm"><input type="checkbox" checked aria-label="我喜欢 按日期归档"><span class="track" aria-hidden="true"></span><span class="sw-label">按日期</span></label>
+          <button class="link" type="button" style="margin-left:auto">立即检查 <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button class="icon-btn" type="button" style="width:30px;height:30px" aria-label="我喜欢 更多设置"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </article>
+
+      <article class="m-pl-card paused">
+        <div class="m-pl-top">
+          <div class="cover art-2"><span class="cv-tag">MM-002</span></div>
+          <div class="m-pl-info">
+            <b>深夜驾驶 City Pop</b>
+            <div class="meta"><span class="badge badge--ne">网易云</span><span>64 首</span><span class="sep"></span><span style="color:var(--warn)">已暂停</span></div>
+            <div class="path">/vol1/1000/music/深夜驾驶 City Pop</div>
+          </div>
+          <div class="m-pl-right"><div class="t">状态</div><div class="n" style="color:var(--warn)">登录失效</div></div>
+        </div>
+        <div class="m-pl-foot">
+          <span class="status status--wait"><span class="dot" aria-hidden="true"></span>会话已过期</span>
+          <button class="link" type="button" style="margin-left:auto;color:var(--warn)">重新登录 <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <button class="icon-btn" type="button" style="width:30px;height:30px" aria-label="深夜驾驶 City Pop 更多设置"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </article>
+
+      <article class="m-pl-card paused">
+        <div class="m-pl-top">
+          <div class="cover art-4"><span class="cv-tag">MM-003</span></div>
+          <div class="m-pl-info">
+            <b>雨夜爵士</b>
+            <div class="meta"><span class="badge badge--ne">网易云</span><span>118 首</span><span class="sep"></span><span style="color:var(--warn)">已暂停</span></div>
+            <div class="path">/vol1/1000/music/雨夜爵士</div>
+          </div>
+          <div class="m-pl-right"><div class="t">状态</div><div class="n" style="color:var(--warn)">登录失效</div></div>
+        </div>
+        <div class="m-pl-foot">
+          <span class="status status--wait"><span class="dot" aria-hidden="true"></span>会话已过期</span>
+          <button class="link" type="button" style="margin-left:auto;color:var(--warn)">重新登录 <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <button class="icon-btn" type="button" style="width:30px;height:30px" aria-label="雨夜爵士 更多设置"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </article>
+
+      <article class="m-pl-card">
+        <div class="m-pl-top">
+          <div class="cover art-5"><span class="cv-tag">MM-004</span></div>
+          <div class="m-pl-info">
+            <b>后摇 · 长夜</b>
+            <div class="meta"><span class="badge badge--qq">QQ 音乐</span><span>86 首</span><span class="sep"></span><span>本批 0</span></div>
+            <div class="path">/vol1/1000/music/后摇 · 长夜</div>
+          </div>
+          <div class="m-pl-right"><div class="t">上次检查</div><div class="n">1 小时前</div></div>
+        </div>
+        <div class="m-pl-foot">
+          <label class="switch switch--sm"><input type="checkbox" checked aria-label="后摇长夜 按日期归档"><span class="track" aria-hidden="true"></span><span class="sw-label">按日期</span></label>
+          <button class="link" type="button" style="margin-left:auto">立即检查 <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button class="icon-btn" type="button" style="width:30px;height:30px" aria-label="后摇长夜 更多设置"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </article>
+    </div>
+
+  </div>
+
+  <div class="m-mini" role="group" aria-label="迷你播放条">
+    <div class="cover art-7"><span class="cv-tag">MM-PL4</span></div>
+    <div class="m-mini-main"><b>雨夜曼彻斯特</b><span>陈婧霏 · HI-RES</span></div>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button class="play" type="button" aria-label="暂停"><svg class="ic ic--fill" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <a class="expand" href="mobile-player.html" aria-label="展开播放器"><svg class="ic" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></a>
+    <div class="progress" aria-hidden="true"><i style="width:41%"></i></div>
+  </div>
+
+  <nav class="m-tabbar" aria-label="主导航">
+    <a class="m-tab" href="mobile-dashboard.html"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>总览</a>
+    <a class="m-tab" href="mobile-monitor.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg>监控</a>
+    <a class="m-tab m-tab-dot" href="mobile-downloads.html"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
+    <a class="m-tab" href="#search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索</a>
+    <a class="m-tab" href="#settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>配置</a>
+  </nav>
+</div>
+<div class="grain" aria-hidden="true"></div>
+</body>
+</html>

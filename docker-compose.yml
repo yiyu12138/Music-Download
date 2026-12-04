@@ -1,0 +1,20 @@
+services:
+  music-monitor:
+    build: .
+    image: music-monitor:2.0.0
+    container_name: music-monitor
+    ports:
+      - "6696:6696"
+    environment:
+      - TZ=Asia/Shanghai
+      - MM_DOWNLOAD_ROOT=/vol1/1000/music
+    volumes:
+      - ./data:/data
+      # 宿主机音乐库在容器内保持同一绝对路径，迁移后的配置路径无需改写
+      - /vol1/1000/music:/vol1/1000/music
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

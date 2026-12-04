@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Runtime data (never commit credentials / library)
+data/
+downloads/
+*.part
+*.log
+
+# Env
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local tooling
+node_modules/
+
+.pytest-tmp/
+
+# Design tooling scratch (browser profiles, temp screenshots)
+design/**/.chrome-profile/
+design/**/_tmp/
+design/**/*profile*/
+design/**/shots$*.png
+
+# Personal migration references (kept locally, not published)
+docs/handover.md
+docs/legacy-config-sample.json
+docs/legacy-monitored-sample.json
+demo-data/
+
+# Production UI verification artifacts (kept locally)
+app/web/shots/
+app/web/_recapture.mjs

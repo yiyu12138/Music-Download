@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配置 · Music Monitor</title>
+<link rel="stylesheet" href="signal.css">
+<link rel="stylesheet" href="icons.css">
+<style>
+/* ---------- settings ---------- */
+.set-page{height:100%;display:flex;flex-direction:column;gap:10px;min-height:0}
+.set-toolbar{flex:0 0 38px;display:flex;align-items:center;gap:10px;min-width:0}
+.set-toolbar h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.set-toolbar .micro{font-size:8px;letter-spacing:.13em}
+.set-toolbar .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.set-toolbar .path{font-family:var(--font-mono);font-size:8px;color:var(--faint);margin-right:4px}
+
+.set-layout{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr);gap:16px}
+.set-nav{display:flex;flex-direction:column;gap:1px;min-height:0;padding:3px 12px 0 0;border-right:1px solid var(--line)}
+.set-nav .label{font-family:var(--font-mono);font-size:8px;letter-spacing:.16em;color:var(--faint);margin:4px 7px 6px}
+.set-nav .item{position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:5px;color:var(--muted);font-size:11.5px;text-decoration:none;transition:background .16s ease,color .16s ease}
+.set-nav .item .ic{width:15px;height:15px;color:var(--faint)}
+.set-nav .item:hover{background:var(--surface-2);color:var(--text)}
+.set-nav .item[aria-current="true"]{background:var(--accent-soft);color:var(--text)}
+.set-nav .item[aria-current="true"] .ic{color:var(--accent)}
+.set-nav .item[aria-current="true"]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:2px;background:var(--accent);border-radius:2px;box-shadow:0 0 8px var(--accent-glow)}
+.set-nav .item .dot{margin-left:auto;width:5px;height:5px;border-radius:50%;background:var(--danger)}
+.set-nav .item .n{margin-left:auto;font-family:var(--font-mono);font-size:8px;color:var(--faint)}
+.set-nav .end{margin-top:auto;padding:9px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg-2);margin-bottom:2px}
+.set-nav .end .row{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted)}
+.set-nav .end .row .ic{width:11px;height:11px;color:var(--accent)}
+.set-nav .end .mono{font-family:var(--font-mono);font-size:8px;color:var(--faint);margin-top:5px;white-space:nowrap}
+
+.set-main{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.set-accounts{flex:0 0 44px;display:grid;grid-template-columns:1.1fr 1.2fr 1fr;border:1px solid var(--line);border-radius:7px;background:var(--surface);overflow:hidden}
+.sa{display:flex;align-items:center;gap:8px;padding:0 11px;border-left:1px solid var(--line);min-width:0}
+.sa:first-child{border-left:0}
+.sa .plat-mark{width:24px;height:24px;border-radius:5px}
+.sa .body{min-width:0;flex:1}
+.sa .name{font-size:10.5px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.sa .meta{font-family:var(--font-mono);font-size:7.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sa .status{font-size:8px;flex:0 0 auto}
+.sa .status::before{width:4px;height:4px}
+.sa .relogin{font-size:8.5px;color:var(--danger);white-space:nowrap;background:transparent;border:0;padding:0}
+.sa .relogin:hover{text-decoration:underline}
+.sa.is-error{box-shadow:inset 0 -2px 0 var(--danger)}
+.sa .lock{width:24px;height:24px;border-radius:5px;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+.sa .lock .ic{width:12px;height:12px}
+
+.set-cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:202px 234px minmax(0,1fr);gap:10px}
+.set-card{display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.set-card.full{grid-column:1/-1}
+.set-card .head{flex:0 0 35px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid var(--line)}
+.set-card .head .micro{font-size:7.5px;letter-spacing:.12em}
+.set-card .head h3{font-size:11.5px;font-weight:600;letter-spacing:.01em}
+.set-card .head .right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.set-card .head .right .status{font-size:8px}
+.set-card > .body{padding:10px 12px;min-height:0;flex:1;display:flex;flex-direction:column;gap:8px}
+
+.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.channel{position:relative;text-align:left;border:1px solid var(--line-2);border-radius:6px;background:var(--surface-2);padding:8px 9px;display:flex;flex-direction:column;gap:4px;min-height:62px;transition:border-color .16s ease,background .16s ease}
+.channel:hover{border-color:var(--line-3)}
+.channel[aria-checked="true"]{border-color:var(--accent-line);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.channel .c-top{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--text)}
+.channel .radio{width:11px;height:11px;border-radius:50%;border:1px solid var(--line-3);display:grid;place-items:center;flex:0 0 auto}
+.channel .radio::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent}
+.channel[aria-checked="true"] .radio{border-color:var(--accent)}
+.channel[aria-checked="true"] .radio::after{background:var(--accent);box-shadow:0 0 5px var(--accent-glow)}
+.channel .c-desc{font-size:8.5px;line-height:1.4;color:var(--muted)}
+.channel .c-tag{position:absolute;right:7px;top:7px;font-family:var(--font-mono);font-size:6.5px;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent-line);border-radius:2px;padding:1px 3px;background:var(--surface)}
+
+.set-grid4{display:grid;grid-template-columns:1.1fr 1.1fr 1.1fr 1.2fr;gap:10px;padding-top:2px}
+.sf{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sf .lbl{font-family:var(--font-mono);font-size:7.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.sf .val{display:flex;align-items:center;gap:5px;height:28px;font-size:10px;color:var(--text-2);white-space:nowrap}
+.sf .val .num{font-family:var(--font-mono);font-size:10.5px;color:var(--text)}
+.sf .val .unit{font-size:8.5px;color:var(--muted)}
+.sf .stepper{height:26px}
+.sf .stepper span{line-height:24px;min-width:26px;font-size:10px}
+.sf .stepper button{width:24px}
+.sf .select{height:26px;font-size:9.5px}
+.note-line{display:flex;align-items:center;gap:5px;font-size:8.5px;line-height:1.4;color:var(--muted);padding-top:7px;border-top:1px dashed var(--line);margin-top:auto}
+.note-line .ic{width:11px;height:11px;color:var(--warn);flex:0 0 auto}
+
+.path-field{display:flex;align-items:center;gap:5px;height:29px;padding:0 7px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg-2);min-width:0}
+.path-field .ic{width:12px;height:12px;color:var(--muted);flex:0 0 auto}
+.path-field input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-family:var(--font-mono);font-size:8.5px;color:var(--text-2)}
+.path-field .browse{font-size:8px;color:var(--muted);border-left:1px solid var(--line);padding-left:6px;white-space:nowrap}
+.path-field .browse:hover{color:var(--accent)}
+.path-label{display:flex;align-items:baseline;justify-content:space-between;font-size:8.5px;color:var(--text-2);margin-bottom:4px}
+.path-label .micro{font-size:7px}
+.switch-row{display:flex;align-items:center;gap:8px;padding:1px 0}
+.switch-row .body{flex:1;min-width:0}
+.switch-row .t{font-size:9.5px;color:var(--text-2);line-height:1.3}
+.switch-row .m{font-family:var(--font-mono);font-size:7.5px;color:var(--faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tag-card .body{gap:6px}
+.lyric-chips{display:flex;align-items:center;gap:4px;margin-top:2px}
+.lyric-chips .m-chip{height:22px;font-size:8px;padding:0 7px}
+.tag-card .hint{font-size:8px;color:var(--faint);margin-top:auto}
+
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.mini-field{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+.mini-field .lbl{font-size:9px;color:var(--text-2)}
+.mini-field .sel-inline{display:flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:8.5px;color:var(--text);border-bottom:1px dashed var(--line-2);padding:2px 0;white-space:nowrap}
+.mini-field .sel-inline .ic{width:9px;height:9px;color:var(--muted)}
+
+.notify-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.notify{display:flex;align-items:center;gap:6px;min-height:24px;border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--surface-2);min-width:0}
+.notify .ic{width:12px;height:12px;color:var(--muted);flex:0 0 auto}
+.notify .name{font-size:8.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notify .st{margin-left:auto;width:4px;height:4px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.notify.is-off .st{background:var(--line-3)}
+.notify.is-off .name{color:var(--faint)}
+.notify-strategy{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);white-space:nowrap}
+.notify-strategy .ic{width:10px;height:10px;color:var(--warn)}
+.notify-foot{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--muted);margin-top:auto;padding-top:5px;border-top:1px dashed var(--line);white-space:nowrap}
+.notify-foot .ic{width:10px;height:10px;color:var(--accent)}
+.notify-foot .link{margin-left:auto;color:var(--accent);font-size:8px}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9.2" opacity=".35"/><circle cx="12" cy="12" r="5.2" opacity=".6"/><path d="M12 12l6.3-6.3"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="8" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <div><div class="brand-name">MUSIC MONITOR</div><div class="brand-sub">歌单监控台 · B</div></div>
+    </div>
+    <div class="side-sec">Operate</div>
+    <nav class="side-nav" aria-label="运营">
+      <a class="nav-item" href="desktop-dashboard.html"><span class="ic ic-gauge" aria-hidden="true"></span>总览</a>
+      <a class="nav-item" href="desktop-monitor.html"><span class="ic ic-layers" aria-hidden="true"></span>监控<span class="nav-badge">6</span></a>
+      <a class="nav-item" href="desktop-downloads.html"><span class="ic ic-download" aria-hidden="true"></span>下载<span class="nav-badge">3</span></a>
+      <a class="nav-item" href="#"><span class="ic ic-search" aria-hidden="true"></span>搜索</a>
+    </nav>
+    <div class="side-sec">System</div>
+    <nav class="side-nav" aria-label="系统">
+      <a class="nav-item" href="desktop-settings.html" aria-current="page"><span class="ic ic-sliders" aria-hidden="true"></span>配置<span class="nav-badge warn">1</span></a>
+      <a class="nav-item" href="#"><span class="ic ic-terminal" aria-hidden="true"></span>日志</a>
+    </nav>
+    <div class="side-foot">
+      <div class="station">
+        <div class="station-top"><span class="station-code">MM-6696</span><span class="status status-live" style="font-size:8.5px">在线</span></div>
+        <div class="station-ip">192.168.1.2:6696</div>
+        <div class="station-uptime"><span>运行 <b>6d 04h</b></span><span>v2.0.0-rc1</span></div>
+      </div>
+      <div class="theme-seg" role="group" aria-label="主题">
+        <button type="button" aria-pressed="false" aria-label="跟随系统"><span class="mono" style="font-size:9px;letter-spacing:.06em">AUTO</span></button>
+        <button type="button" aria-pressed="false" aria-label="浅色主题"><span class="ic ic-sun" aria-hidden="true"></span></button>
+        <button type="button" aria-pressed="true" aria-label="深色主题"><span class="ic ic-moon" aria-hidden="true"></span></button>
+      </div>
+      <div class="side-user">
+        <span class="avatar" aria-hidden="true">泽</span>
+        <div><div class="u-name">阿泽</div><div class="u-sub">管理员 · 本机</div></div>
+        <button class="icon-btn" type="button" aria-label="账户菜单"><span class="ic ic-more" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <div class="page-id">
+        <div class="page-kicker"><span class="sq"></span>CONFIGURATION / 04 · AUTOSAVE 23:47</div>
+        <h1 class="page-title">配置</h1>
+      </div>
+      <div class="top-actions">
+        <label class="searchbox top-search">
+          <span class="ic ic-search" aria-hidden="true"></span>
+          <input type="search" placeholder="搜索配置项…" aria-label="搜索配置项">
+          <kbd>CTRL K</kbd>
+        </label>
+        <span class="live-pill"><span class="dot"></span>SSE <b>LIVE</b></span>
+        <span class="clock"><b>23:58:42</b> CST</span>
+        <button class="icon-btn" type="button" aria-label="切换主题"><span class="ic ic-moon" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="通知，2 条未读"><span class="ic ic-bell" aria-hidden="true"></span><span class="alert-dot"></span></button>
+        <span class="avatar top-avatar" aria-hidden="true">泽</span>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <div class="set-page">
+        <div class="set-toolbar">
+          <h2>系统配置</h2>
+          <span class="micro">8 SECTIONS · INSTANT APPLY</span>
+          <span class="status status-live">配置已生效</span>
+          <div class="right">
+            <span class="path">data/config.json</span>
+            <span class="status status-ok">自动保存 · 23:47:12</span>
+            <button class="btn btn-sm" type="button"><span class="ic ic-refresh" aria-hidden="true"></span>恢复默认</button>
+          </div>
+        </div>
+
+        <div class="set-layout">
+          <nav class="set-nav" aria-label="配置分区">
+            <div class="label">SECTIONS / 08</div>
+            <a class="item" href="#accounts"><span class="ic ic-shield" aria-hidden="true"></span>账号与安全<span class="dot"></span></a>
+            <a class="item" href="#download" aria-current="true"><span class="ic ic-download" aria-hidden="true"></span>下载与队列</a>
+            <a class="item" href="#paths"><span class="ic ic-folder" aria-hidden="true"></span>保存位置</a>
+            <a class="item" href="#tags"><span class="ic ic-tag" aria-hidden="true"></span>标签与歌词</a>
+            <a class="item" href="#monitor"><span class="ic ic-clock" aria-hidden="true"></span>监控节奏</a>
+            <a class="item" href="#notify"><span class="ic ic-bell" aria-hidden="true"></span>通知<span class="n">4</span></a>
+            <a class="item" href="#sources"><span class="ic ic-link" aria-hidden="true"></span>下载源<span class="n">3</span></a>
+            <a class="item" href="#about"><span class="ic ic-book" aria-hidden="true"></span>关于<span class="n">v2</span></a>
+            <div class="end">
+              <div class="row"><span class="ic ic-check" aria-hidden="true"></span>全部更改已持久化</div>
+              <div class="mono">WAL · 23:47:12</div>
+            </div>
+          </nav>
+
+          <div class="set-main">
+            <section class="set-accounts" aria-label="账号与安全概览" id="accounts">
+              <div class="sa">
+                <span class="plat-mark qq" aria-hidden="true"><span class="ic ic-note"></span></span>
+                <div class="body"><div class="name">阿泽 <span class="tag tag-ok" style="height:14px;font-size:6.5px;padding:0 3px">VIP</span></div><div class="meta">QQ 音乐 · 额度 38/50</div></div>
+                <span class="status status-ok">正常</span>
+              </div>
+              <div class="sa is-error">
+                <span class="plat-mark ne" aria-hidden="true"><span class="ic ic-note"></span></span>
+                <div class="body"><div class="name">夜航西飞</div><div class="meta">网易云 · 21:04 凭证失效</div></div>
+                <button class="relogin" type="button">重新登录</button>
+              </div>
+              <div class="sa">
+                <span class="lock" aria-hidden="true"><span class="ic ic-lock"></span></span>
+                <div class="body"><div class="name">本机会话</div><div class="meta">192.168.1.23 · 7 天</div></div>
+                <span class="status status-ok">已验证</span>
+              </div>
+            </section>
+
+            <div class="set-cards">
+              <section class="set-card full" id="download">
+                <div class="head"><span class="micro">01 / DOWNLOAD</span><h3>下载与队列</h3><div class="right"><span class="status status-live">即时生效</span></div></div>
+                <div class="body">
+                  <div class="channels" role="radiogroup" aria-label="下载渠道">
+                    <button class="channel" type="button" role="radio" aria-checked="false">
+                      <span class="c-top"><span class="radio"></span>官方账号</span>
+                      <span class="c-desc">仅走 QQ / 网易云官方取链接，消耗每日额度</span>
+                    </button>
+                    <button class="channel" type="button" role="radio" aria-checked="true">
+                      <span class="c-top"><span class="radio"></span>官方 + 洛雪<span class="c-tag">REC</span></span>
+                      <span class="c-desc">官方优先，失败自动回退自定义源；不中断队列</span>
+                    </button>
+                    <button class="channel" type="button" role="radio" aria-checked="false">
+                      <span class="c-top"><span class="radio"></span>仅洛雪源</span>
+                      <span class="c-desc">不占账号额度，只使用已启用的 LX 自定义源</span>
+                    </button>
+                  </div>
+                  <div class="set-grid4">
+                    <div class="sf"><span class="lbl">并发下载</span><div class="val"><span class="stepper"><button type="button" aria-label="减少并发">−</button><span>3</span><button type="button" aria-label="增加并发">+</button></span></div></div>
+                    <div class="sf"><span class="lbl">失败重试</span><div class="val"><span class="num">3</span><span class="unit">次 · 间隔 30s</span></div></div>
+                    <div class="sf"><span class="lbl">额度冷却</span><div class="val"><span class="num">24</span><span class="unit">小时 · 自动恢复</span></div></div>
+                    <div class="sf"><span class="lbl">优先 MP3</span><div class="val"><button class="switch" role="switch" aria-checked="false" aria-label="优先下载 MP3"></button><span class="unit">关闭时优先无损</span></div></div>
+                  </div>
+                  <div class="note-line"><span class="ic ic-alert" aria-hidden="true"></span>冷却期间任务保持排队、不计为失败；额度恢复后自动继续。原子写入使用 .part → fsync → rename。</div>
+                </div>
+              </section>
+
+              <section class="set-card" id="paths">
+                <div class="head"><span class="micro">02 / PATHS</span><h3>保存位置</h3><div class="right"><span class="micro">NAS</span></div></div>
+                <div class="body">
+                  <div>
+                    <div class="path-label"><span>单曲目录</span><span class="micro">SINGLE</span></div>
+                    <div class="path-field"><span class="ic ic-folder" aria-hidden="true"></span><input value="/vol1/1000/music/QQ/单曲" aria-label="单曲目录" spellcheck="false"><button class="browse" type="button">浏览</button></div>
+                  </div>
+                  <div>
+                    <div class="path-label"><span>歌单根目录</span><span class="micro">PLAYLIST</span></div>
+                    <div class="path-field"><span class="ic ic-folder" aria-hidden="true"></span><input value="/vol1/1000/music" aria-label="歌单根目录" spellcheck="false"><button class="browse" type="button">浏览</button></div>
+                  </div>
+                  <div class="switch-row">
+                    <div class="body"><div class="t">按歌单名建子文件夹</div><div class="m">/music/QQ/我喜欢的音乐/</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="true" aria-label="按歌单名建子文件夹"></button>
+                  </div>
+                  <div class="switch-row">
+                    <div class="body"><div class="t">按日期建子文件夹</div><div class="m">/2026-12-04/ · 监控歌单可单独覆盖</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="false" aria-label="按日期建子文件夹"></button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="set-card tag-card" id="tags">
+                <div class="head"><span class="micro">03 / TAGGING</span><h3>标签与歌词</h3><div class="right"><span class="status status-ok">3 / 3 开启</span></div></div>
+                <div class="body">
+                  <div class="switch-row">
+                    <div class="body"><div class="t">写入音频标签</div><div class="m">ID3 / Vorbis · 歌名、歌手、专辑、轨号</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="true" aria-label="写入音频标签"></button>
+                  </div>
+                  <div class="switch-row">
+                    <div class="body"><div class="t">嵌入专辑封面</div><div class="m">600×600 · 保留原始比例</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="true" aria-label="嵌入专辑封面"></button>
+                  </div>
+                  <div class="switch-row">
+                    <div class="body"><div class="t">写入 .lrc 歌词</div><div class="m">与音频同目录、同文件名</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="true" aria-label="写入 lrc 歌词"></button>
+                  </div>
+                  <div class="lyric-chips">
+                    <span class="micro" style="font-size:7px;margin-right:2px">歌词类型</span>
+                    <button class="m-chip" type="button" aria-pressed="true">原文</button>
+                    <button class="m-chip" type="button" aria-pressed="true">翻译</button>
+                    <button class="m-chip" type="button" aria-pressed="false">罗马音</button>
+                  </div>
+                  <div class="hint">UTF-8 编码 · 文件名跟随音频 · 歌词失败不阻断下载</div>
+                </div>
+              </section>
+
+              <section class="set-card" id="monitor">
+                <div class="head"><span class="micro">04 / MONITOR</span><h3>监控节奏</h3><div class="right"><span class="status status-live">运行中</span></div></div>
+                <div class="body">
+                  <div class="mini-grid">
+                    <div class="mini-field"><span class="lbl">检查间隔</span><span class="sel-inline">5 分钟<span class="ic ic-chevron-down" aria-hidden="true"></span></span></div>
+                    <div class="mini-field"><span class="lbl">单轮并发</span><span class="sel-inline">1 个来源</span></div>
+                    <div class="mini-field"><span class="lbl">失败告警</span><span class="sel-inline">连续 3 次</span></div>
+                    <div class="mini-field"><span class="lbl">下次检查</span><span class="sel-inline" style="border:0;color:var(--accent)">00:01:12</span></div>
+                  </div>
+                  <div class="switch-row" style="margin-top:2px">
+                    <div class="body"><div class="t">连续失败推送告警</div><div class="m">登录失效单独文案 · 不重复轰炸</div></div>
+                    <button class="switch switch-sm" role="switch" aria-checked="true" aria-label="连续失败推送告警"></button>
+                  </div>
+                  <div class="note-line" style="margin-top:auto"><span class="ic ic-check" aria-hidden="true" style="color:var(--accent)"></span>看门狗正常 · 最近一轮 2.4s · 已持久化 last_check</div>
+                </div>
+              </section>
+
+              <section class="set-card" id="notify">
+                <div class="head"><span class="micro">05 / NOTIFY</span><h3>通知渠道</h3><div class="right"><a class="ph-link" href="#" style="font-size:8px">测试全部</a></div></div>
+                <div class="body">
+                  <div class="notify-grid">
+                    <div class="notify"><span class="ic ic-bell" aria-hidden="true"></span><span class="name">Bark</span><span class="st"></span></div>
+                    <div class="notify"><span class="ic ic-bell" aria-hidden="true"></span><span class="name">企业微信</span><span class="st"></span></div>
+                    <div class="notify is-off"><span class="ic ic-bell" aria-hidden="true"></span><span class="name">Webhook</span><span class="st"></span></div>
+                    <div class="notify"><span class="ic ic-bell" aria-hidden="true"></span><span class="name">Telegram</span><span class="st"></span></div>
+                  </div>
+                  <div class="notify-strategy"><span class="ic ic-alert" aria-hidden="true"></span>歌单批次结束只发一条汇总，不逐首推送</div>
+                  <div class="notify-foot"><span class="ic ic-check" aria-hidden="true"></span>23:56 批次汇总已发送 · 成功<span class="link">日志</span></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="player" aria-label="播放条">
+      <div class="now">
+        <div class="cover cv-d" aria-hidden="true"></div>
+        <div class="now-body">
+          <div class="now-title">大风吹</div>
+          <div class="now-sub">草东没有派对 · 丑奴儿 <span class="dot-sep"></span> <span class="plat plat-qq"><span class="ic ic-note"></span>本地 FLAC</span></div>
+        </div>
+        <button class="icon-btn heart is-on" type="button" aria-label="取消收藏" aria-pressed="true"><span class="ic ic-heart" aria-hidden="true"></span></button>
+      </div>
+      <div class="player-center">
+        <div class="pc-controls">
+          <button class="icon-btn" type="button" aria-label="随机播放"><span class="ic ic-shuffle" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="上一首"><span class="ic ic-prev" aria-hidden="true"></span></button>
+          <button class="btn-play" type="button" aria-label="暂停"><span class="ic ic-pause" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="下一首"><span class="ic ic-next" aria-hidden="true"></span></button>
+          <button class="icon-btn" type="button" aria-label="循环模式：列表循环"><span class="ic ic-repeat" aria-hidden="true"></span></button>
+        </div>
+        <div class="pc-seek">
+          <span class="t">01:24</span>
+          <div class="wave-seek" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="232" aria-valuenow="84" tabindex="0">
+            <svg class="wave-svg" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+              <defs><clipPath id="played-set"><rect x="0" y="0" width="148" height="24"/></clipPath></defs>
+              <path d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20"/>
+              <path class="played" d="M2 5v14 M5.2 8v8 M8.4 5v14 M11.6 5v14 M14.8 7v10 M18 9v6 M21.2 8v8 M24.4 8v8 M27.6 7v10 M30.8 6v12 M34 10v4 M37.2 10v4 M40.4 8v8 M43.6 10v4 M46.8 5v14 M50 5v14 M53.2 9v6 M56.4 10v4 M59.6 8v8 M62.8 10v4 M66 10v4 M69.2 10v4 M72.4 2v20 M75.6 5v14 M78.8 10v4 M82 10v4 M85.2 10v4 M88.4 8v8 M91.6 10v4 M94.8 11v2 M98 7v10 M101.2 10v4 M104.4 10v4 M107.6 10v4 M110.8 8v8 M114 7v10 M117.2 10v4 M120.4 11v2 M123.6 5v14 M126.8 4v16 M130 5v14 M133.2 9v6 M136.4 8v8 M139.6 7v10 M142.8 7v10 M146 10v4 M149.2 5v14 M152.4 6v12 M155.6 11v2 M158.8 10v4 M162 10v4 M165.2 5v14 M168.4 10v4 M171.6 6v12 M174.8 3v18 M178 8v8 M181.2 10v4 M184.4 6v12 M187.6 4v16 M190.8 7v10 M194 7v10 M197.2 5v14 M200.4 11v2 M203.6 10v4 M206.8 9v6 M210 10v4 M213.2 2v20 M216.4 10v4 M219.6 5v14 M222.8 2v20 M226 10v4 M229.2 11v2 M232.4 10v4 M235.6 11v2 M238.8 8v8 M242 8v8 M245.2 10v4 M248.4 6v12 M251.6 2v20 M254.8 2v20 M258 3v18 M261.2 10v4 M264.4 9v6 M267.6 10v4 M270.8 8v8 M274 10v4 M277.2 6v12 M280.4 4v16 M283.6 10v4 M286.8 5v14 M290 4v16 M293.2 11v2 M296.4 3v18 M299.6 10v4 M302.8 9v6 M306 7v10 M309.2 10v4 M312.4 11v2 M315.6 10v4 M318.8 5v14 M322 6v12 M325.2 8v8 M328.4 10v4 M331.6 8v8 M334.8 8v8 M338 5v14 M341.2 7v10 M344.4 8v8 M347.6 9v6 M350.8 3v18 M354 10v4 M357.2 2v20 M360.4 10v4 M363.6 2v20 M366.8 3v18 M370 8v8 M373.2 11v2 M376.4 6v12 M379.6 9v6 M382.8 5v14 M386 11v2 M389.2 8v8 M392.4 8v8 M395.6 2v20" clip-path="url(#played-set)"/>
+            </svg>
+            <span class="seek-pin" aria-hidden="true"></span><span class="seek-dot" aria-hidden="true"></span>
+          </div>
+          <span class="t">03:52</span>
+        </div>
+      </div>
+      <div class="player-right">
+        <div class="quality"><span class="tag tag-master">MASTER</span><span class="q-sub">FLAC · 24BIT / 96KHZ</span></div>
+        <div class="volume" title="音量 62%"><span class="ic ic-volume" aria-hidden="true"></span><div class="vol-track" aria-hidden="true"><i></i><b></b></div></div>
+        <button class="icon-btn" type="button" aria-label="歌词"><span class="ic ic-lyrics" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="播放队列"><span class="ic ic-queue" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" aria-label="展开播放器"><span class="ic ic-chevron-up" aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 B · 信号雷达 — Music Monitor</title>
+<link rel="stylesheet" href="screens/signal.css">
+<link rel="stylesheet" href="screens/icons.css">
+<style>
+/* ================= index only ================= */
+html{scroll-behavior:smooth}
+body{background:
+  radial-gradient(1100px 520px at 72% -8%, rgba(84,240,164,.075), transparent 62%),
+  radial-gradient(circle, rgba(255,255,255,.04) 0 1px, transparent 1.2px) 0 0/24px 24px,
+  var(--bg);
+}
+.idx-top{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;gap:22px;padding:0 32px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px)}
+.idx-brand{display:flex;align-items:center;gap:9px;text-decoration:none;flex:0 0 auto}
+.idx-brand .mark{width:28px;height:28px;border-radius:6px;border:1px solid var(--accent-line);color:var(--accent);display:grid;place-items:center;background:var(--accent-soft)}
+.idx-brand .mark svg{width:18px;height:18px}
+.idx-brand .n{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;line-height:1.3}
+.idx-brand .s{display:block;font-family:var(--font-mono);font-size:8px;letter-spacing:.12em;color:var(--muted);margin-top:1px}
+.idx-top nav{display:flex;align-items:center;gap:2px;margin-left:14px}
+.idx-top nav a{font-size:11.5px;color:var(--muted);padding:6px 9px;border-radius:4px;transition:color .16s ease,background .16s ease}
+.idx-top nav a:hover{color:var(--text);background:var(--surface-2)}
+.idx-top .right{margin-left:auto;display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:8px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+.idx-top .right .pill{display:flex;align-items:center;gap:5px;height:24px;padding:0 7px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.idx-top .right .dot{width:4px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent-glow)}
+
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:54px;align-items:center;padding:76px 0 54px}
+.hero .kicker{display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:9px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.hero .kicker .sq{width:5px;height:5px;background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
+.hero .kicker .bar{height:1px;width:38px;background:var(--line-2)}
+.hero h1{font-family:var(--font-display);font-size:52px;line-height:1.08;font-weight:600;letter-spacing:-.035em;margin:18px 0 0;max-width:640px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .lead{font-size:14px;line-height:1.75;color:var(--text-2);max-width:540px;margin:18px 0 0}
+.hero .lead b{color:var(--text);font-weight:600}
+.hero .intents{display:flex;flex-direction:column;gap:9px;margin:24px 0 0;max-width:560px}
+.hero .intent{display:grid;grid-template-columns:24px 1fr;gap:9px;align-items:start;font-size:11.5px;line-height:1.65;color:var(--muted)}
+.hero .intent .n{font-family:var(--font-mono);font-size:8px;color:var(--accent);letter-spacing:.04em;padding-top:2px}
+.hero .intent b{color:var(--text-2);font-weight:500}
+.hero .meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
+.hero .meta-row .tag{height:22px;font-size:8.5px}
+
+.inst{position:relative;border:1px solid var(--line-2);border-radius:12px;background:linear-gradient(160deg,var(--surface-2),var(--surface));padding:14px;box-shadow:var(--shadow-pop);overflow:hidden}
+.inst::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background-image:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 9px);opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.inst-head{display:flex;align-items:center;gap:8px;padding:2px 2px 10px;font-family:var(--font-mono);font-size:8px;letter-spacing:.13em;color:var(--muted)}
+.inst-head .status{margin-left:auto;font-size:8px}
+.inst-body{position:relative;display:grid;place-items:center;height:338px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(circle at 50% 50%,var(--accent-soft),transparent 62%),var(--bg-2);overflow:hidden}
+.inst-body .radar{--size:286px}
+.inst-body .radar::after{inset:13%}
+.inst-body .coord{position:absolute;font-family:var(--font-mono);font-size:7px;color:var(--faint);letter-spacing:.1em}
+.inst-body .coord.tl{left:9px;top:8px}.inst-body .coord.tr{right:9px;top:8px}.inst-body .coord.bl{left:9px;bottom:8px}.inst-body .coord.br{right:9px;bottom:8px}
+.inst-body .readout{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.inst-body .readout .v{font-family:var(--font-mono);font-size:22px;font-weight:500;letter-spacing:-.02em;color:var(--text);text-shadow:0 0 18px var(--bg)}
+.inst-body .readout .l{font-family:var(--font-mono);font-size:7px;letter-spacing:.15em;color:var(--accent);margin-top:3px}
+.inst-foot{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:10px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--line)}
+.inst-foot div{background:var(--bg-2);padding:7px 8px}
+.inst-foot .l{font-family:var(--font-mono);font-size:6.5px;letter-spacing:.1em;color:var(--faint)}
+.inst-foot .v{font-family:var(--font-mono);font-size:10px;color:var(--text-2);margin-top:2px;white-space:nowrap}
+.inst-foot .v.warn{color:var(--warn)}
+
+.ticker{display:flex;align-items:center;gap:12px;height:34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:8px;letter-spacing:.09em;color:var(--muted);overflow:hidden;white-space:nowrap}
+.ticker b{color:var(--accent);font-weight:400}
+.ticker .sep{color:var(--line-3)}
+.ticker .right{margin-left:auto;color:var(--faint)}
+
+section.sec{padding:58px 0 0}
+.sec-head{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;align-items:start;padding-bottom:22px}
+.sec-head .idx{font-family:var(--font-mono);font-size:9px;letter-spacing:.16em;color:var(--accent);padding-top:6px}
+.sec-head .txt h2{font-family:var(--font-display);font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0}
+.sec-head .txt p{font-size:12px;line-height:1.65;color:var(--muted);margin:7px 0 0;max-width:720px}
+.rule{height:1px;background:var(--line)}
+
+.dir-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dir-card{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:18px;position:relative;overflow:hidden}
+.dir-card::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:linear-gradient(90deg,var(--accent-line),transparent 60%)}
+.dir-card .n{font-family:var(--font-mono);font-size:8px;letter-spacing:.14em;color:var(--faint)}
+.dir-card h3{font-size:15px;font-weight:600;margin:9px 0 0;letter-spacing:-.01em}
+.dir-card p{font-size:11.5px;line-height:1.72;color:var(--muted);margin:7px 0 0}
+.dir-card p b{color:var(--text-2);font-weight:500}
+
+.principle{display:grid;grid-template-columns:1.25fr .75fr;gap:12px;margin-top:12px}
+.do-dont{border:1px solid var(--line);border-radius:9px;background:var(--bg-2);padding:18px}
+.do-dont .micro{font-size:8px;letter-spacing:.13em}
+.do-dont ul{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.do-dont li{display:grid;grid-template-columns:14px 1fr;gap:7px;font-size:11px;line-height:1.6;color:var(--muted)}
+.do-dont li .ic{width:12px;height:12px;margin-top:2px;color:var(--accent)}
+.do-dont.no li .ic{color:var(--danger)}
+.do-dont li b{color:var(--text-2);font-weight:500}
+
+.token-block{display:flex;flex-direction:column;gap:16px}
+.pal-label{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:8px;letter-spacing:.13em;color:var(--muted);margin-bottom:7px}
+.pal-label .line{height:1px;flex:1;background:var(--line)}
+.pal{display:grid;grid-template-columns:repeat(10,1fr);gap:7px}
+.sw{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface)}
+.sw .chip{height:54px;border-bottom:1px solid var(--line);position:relative}
+.sw .chip::after{content:"";position:absolute;inset:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.sw .meta{padding:6px 7px}
+.sw .n{font-family:var(--font-mono);font-size:7px;letter-spacing:.04em;color:var(--text-2);white-space:nowrap}
+.sw .h{font-family:var(--font-mono);font-size:6.5px;color:var(--faint);margin-top:2px;white-space:nowrap}
+.light-pal{border:1px solid var(--line);border-radius:9px;background:#dfe6dd;padding:10px}
+.sw.light{background:#fff;border-color:#b7c4b3}
+.sw.light .chip{border-bottom:1px solid #c4d0c0;box-shadow:inset 0 0 0 1px rgba(16,32,26,.10)}
+.sw.light .n{color:#33463d}
+.sw.light .h{color:#5b6b63}
+
+.type-spec{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:12px}
+.type-panel{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:18px;min-width:0}
+.type-panel .row-line{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.type-panel .row-line:last-child{border-bottom:0}
+.type-panel .tag-k{font-family:var(--font-mono);font-size:7px;color:var(--faint);width:56px;flex:0 0 auto;letter-spacing:.08em}
+.type-panel .s-display{font-family:var(--font-display);font-size:40px;font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.type-panel .s-h2{font-size:23px;font-weight:600;letter-spacing:-.02em}
+.type-panel .s-body{font-size:13px;line-height:1.6;color:var(--text-2)}
+.type-panel .s-mono{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:.04em}
+.type-panel .note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px}
+.type-panel .note b{color:var(--text-2);font-weight:500}
+
+.scale-row{display:grid;grid-template-columns:70px 1fr 90px;gap:10px;align-items:center;margin-top:9px;font-family:var(--font-mono);font-size:7.5px;color:var(--faint)}
+.scale-row .bar{height:6px;border-radius:3px;background:var(--accent);opacity:.55;min-width:4px}
+.radius-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.radius-item{flex:1;min-width:82px;border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:8px}
+.radius-item .demo{height:26px;border:1px solid var(--accent-line);background:var(--accent-soft);margin-bottom:6px}
+.radius-item .n{font-family:var(--font-mono);font-size:7px;color:var(--muted)}
+.contrast{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.contrast .c{border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg-2)}
+.contrast .c .v{font-family:var(--font-mono);font-size:16px;color:var(--text);letter-spacing:-.02em}
+.contrast .c .v small{font-size:8px;color:var(--muted)}
+.contrast .c .l{font-size:8px;color:var(--muted);margin-top:2px}
+.contrast .c .track{height:3px;background:var(--track);border-radius:2px;margin-top:6px;overflow:hidden}
+.contrast .c .track i{display:block;height:100%;background:var(--accent)}
+
+.comp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.demo{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:14px;min-width:0;display:flex;flex-direction:column;gap:11px}
+.demo.wide{grid-column:span 2}
+.demo .lbl{font-family:var(--font-mono);font-size:7.5px;letter-spacing:.13em;color:var(--faint);display:flex;align-items:center;gap:6px}
+.demo .lbl::after{content:"";height:1px;flex:1;background:var(--line)}
+.demo .row{flex-wrap:wrap;gap:6px 10px}
+.demo .status{font-size:10px}
+.demo .status::before{width:5px;height:5px}
+.demo .tag{font-size:8.5px;height:20px}
+.demo .btn{font-size:11px}
+.demo .switch{flex:0 0 auto}
+.demo .field-label{font-size:8px}
+.demo .input{height:28px;font-size:10px}
+.demo .searchbox{height:28px}
+.demo .searchbox input{font-size:10px}
+.demo .stepper{height:26px}
+.demo .stepper span{line-height:24px;font-size:10px}
+.demo .stepper button{width:24px}
+.demo .empty-mini{border:1px dashed var(--line-3);border-radius:7px;padding:16px;text-align:center;background:var(--bg-2)}
+.demo .empty-mini .em{width:34px;height:34px;border-radius:50%;margin:0 auto 8px;border:1px solid var(--accent-line);display:grid;place-items:center;color:var(--accent);background:var(--accent-soft)}
+.demo .empty-mini .em .ic{width:18px;height:18px}
+.demo .empty-mini h4{font-size:11.5px;font-weight:600}
+.demo .empty-mini p{font-size:9px;line-height:1.5;color:var(--muted);margin:4px 0 9px}
+.demo .empty-mini .btn{height:26px;font-size:9.5px}
+
+.login-mini{border:1px solid var(--line-2);border-radius:8px;background:var(--bg-2);padding:11px;display:flex;flex-direction:column;gap:8px}
+.login-mini .tabs{display:flex;gap:3px;padding:2px;background:var(--surface);border:1px solid var(--line);border-radius:5px}
+.login-mini .tabs span{flex:1;text-align:center;font-size:8px;padding:4px 0;border-radius:3px;color:var(--muted)}
+.login-mini .tabs span.on{background:var(--accent-soft);color:var(--accent)}
+.login-mini .qr{height:78px;border:1px dashed var(--line-3);border-radius:5px;display:grid;place-items:center;color:var(--muted);font-family:var(--font-mono);font-size:7.5px;text-align:center;gap:4px}
+.login-mini .qr .ic{width:20px;height:20px;color:var(--accent);margin:0 auto}
+.login-mini .hint{font-size:8px;line-height:1.5;color:var(--muted)}
+.login-mini .hint b{color:var(--warn);font-weight:500}
+
+.play-mini{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:7px;background:var(--bg-2);padding:8px}
+.play-mini .cover{width:32px;height:32px;border-radius:3px}
+.play-mini .body{min-width:0;flex:1}
+.play-mini .t{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play-mini .s{font-family:var(--font-mono);font-size:7px;color:var(--muted);margin-top:2px}
+.play-mini .play{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:0 0 auto}
+.play-mini .play .ic{width:12px;height:12px;margin-left:1px}
+
+.screens-block{display:flex;flex-direction:column;gap:22px}
+.screen-group .g-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.screen-group .g-head .micro{font-size:8px}
+.screen-group .g-head .line{height:1px;flex:1;background:var(--line)}
+.screen-group .g-head .count{font-family:var(--font-mono);font-size:8px;color:var(--faint)}
+.desk-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.shot{min-width:0}
+.shot .frame{position:relative;border:1px solid var(--line-2);border-radius:9px;background:var(--bg-2);overflow:hidden;box-shadow:0 24px 50px -38px #000}
+.shot.desk .frame{width:100%;aspect-ratio:1440/900}
+.shot.desk iframe{width:1440px;height:900px;border:0;transform:scale(.5);transform-origin:top left;display:block}
+.shot.mob .frame{aspect-ratio:390/844;border-radius:14px}
+.shot.mob iframe{width:390px;height:844px;border:0;transform:scale(.7);transform-origin:top left;display:block}
+.mob-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.shot .cap{display:flex;align-items:baseline;gap:7px;margin-top:8px;min-width:0}
+.shot .cap .n{font-family:var(--font-mono);font-size:8px;color:var(--accent)}
+.shot .cap .t{font-size:11px;font-weight:600;white-space:nowrap}
+.shot .cap .m{margin-left:auto;font-family:var(--font-mono);font-size:7px;color:var(--faint);white-space:nowrap}
+.shot .cap a{font-size:8px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.shot .cap a:hover{color:var(--accent)}
+
+.dec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dec{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:16px;display:grid;grid-template-columns:26px 1fr;gap:9px}
+.dec .n{font-family:var(--font-mono);font-size:9px;color:var(--accent);padding-top:2px}
+.dec h3{font-size:12.5px;font-weight:600;margin:0}
+.dec p{font-size:10.5px;line-height:1.65;color:var(--muted);margin:4px 0 0}
+.dec p b{color:var(--text-2);font-weight:500}
+
+.idx-foot{margin-top:62px;border-top:1px solid var(--line);padding:22px 0 34px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.idx-foot .col{min-width:180px}
+.idx-foot .micro{font-size:7.5px;letter-spacing:.12em;color:var(--faint)}
+.idx-foot p{font-size:9.5px;line-height:1.65;color:var(--muted);margin:5px 0 0;max-width:360px}
+.idx-foot .right{margin-left:auto;text-align:right;font-family:var(--font-mono);font-size:8px;color:var(--faint);line-height:1.8}
+
+@media (max-width:1080px){
+  .hero{grid-template-columns:1fr;gap:34px}
+  .inst{max-width:520px}
+  .pal{grid-template-columns:repeat(5,1fr)}
+  .comp-grid{grid-template-columns:1fr 1fr}
+  .demo.wide{grid-column:span 2}
+  .mob-grid{grid-template-columns:repeat(2,1fr)}
+  .shot.mob .frame{max-width:330px}
+  .shot.mob iframe{transform:scale(.82)}
+}
+@media (max-width:760px){
+  .wrap{padding:0 20px}
+  .idx-top nav{display:none}
+  .hero h1{font-size:38px}
+  .dir-grid,.principle,.type-spec,.comp-grid,.desk-grid,.dec-grid{grid-template-columns:1fr}
+  .demo.wide{grid-column:span 1}
+  .sec-head{grid-template-columns:1fr;gap:6px}
+  .pal{grid-template-columns:repeat(3,1fr)}
+  .mob-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){.ticker{display:none}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="idx-top">
+  <a class="idx-brand" href="#top">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.2" opacity=".35"/><circle cx="12" cy="12" r="5.2" opacity=".6"/><path d="M12 12l6.3-6.3"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="8" r="1" fill="currentColor" stroke="none"/></svg>
+    </span>
+    <span><span class="n">MUSIC MONITOR</span><span class="s">DIRECTION B · SIGNAL RADAR</span></span>
+  </a>
+  <nav aria-label="页内导航">
+    <a href="#direction">方向</a>
+    <a href="#tokens">令牌</a>
+    <a href="#components">组件</a>
+    <a href="#screens">屏幕</a>
+    <a href="#decisions">取舍</a>
+  </nav>
+  <div class="right">
+    <span class="pill"><span class="dot"></span>BUILD 03</span>
+    <span>2026.12.04</span>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker"><span class="sq"></span>DIRECTION B / 03<span class="bar"></span>SIGNAL RADAR</div>
+        <h1>把「还活着」<br>变成<em>看得见的信号</em>。</h1>
+        <p class="lead">这不是一张更漂亮的后台表格，而是一台<strong>歌单监控设备</strong>：先回答「服务是否活着、队列是否在跑」，再回答「哪首歌卡住了」。深色仪表盘、信号绿、等宽读数与刻度，全部服务于一眼判断。</p>
+        <div class="intents">
+          <div class="intent"><span class="n">01</span><span><b>健康是第一信息。</b>「上次检查 2 分钟前」不是小字备注，而是总览页最大的数字；停摆、凭证失效、额度冷却都在首屏可见。</span></div>
+          <div class="intent"><span class="n">02</span><span><b>颜色有语义，不做装饰。</b>绿=正在发生，琥珀=等待/降级，红=需要人处理；同一语义全站一致，不靠颜色单独传达状态。</span></div>
+          <div class="intent"><span class="n">03</span><span><b>等宽只给数据。</b>时间、路径、进度、批次号用等宽与制表数字；中文正文保持阅读节奏，像设备面板，不像游戏 HUD。</span></div>
+        </div>
+        <div class="meta-row">
+          <span class="tag tag-ok">深色工具仪表盘</span>
+          <span class="tag">信号绿 #54F0A4</span>
+          <span class="tag">等宽数据细节</span>
+          <span class="tag">雷达 / 波形 / 刻度</span>
+          <span class="tag tag-info">双主题</span>
+        </div>
+      </div>
+
+      <div class="inst" aria-label="信号仪器示意">
+        <div class="inst-head">STATION MM-6696 / SERVICE 01 <span class="status status-live">ONLINE</span></div>
+        <div class="inst-body">
+          <span class="coord tl">N 31.2</span><span class="coord tr">E 121.5</span><span class="coord bl">CHK / 5 MIN</span><span class="coord br">A-03</span>
+          <div class="radar" aria-hidden="true"><span class="cross-h"></span><span class="cross-v"></span><span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span><span class="core"></span></div>
+          <div class="readout" aria-hidden="true"><div class="v">2m</div><div class="l">LAST CHECK</div></div>
+        </div>
+        <div class="inst-foot">
+          <div><div class="l">MONITORED</div><div class="v">06</div></div>
+          <div><div class="l">QUEUE</div><div class="v">03</div></div>
+          <div><div class="l">TODAY</div><div class="v">47</div></div>
+          <div><div class="l">DEGRADED</div><div class="v warn">01</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="ticker">
+    <div class="wrap" style="display:flex;align-items:center;gap:12px;width:100%;overflow:hidden">
+      <span><b>●</b> MONITOR ONLINE</span><span class="sep">/</span>
+      <span>LAST CHECK <b>2 MIN AGO</b></span><span class="sep">/</span>
+      <span>QUEUE <b>3 / 5</b></span><span class="sep">/</span>
+      <span>TODAY <b>47</b></span><span class="sep">/</span>
+      <span>WARN <b>1</b> · FAIL <b>2</b></span><span class="sep">/</span>
+      <span>SSE <b>12MS</b></span>
+      <span class="right">192.168.1.2:6696 · CST 23:58:42</span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="sec" id="direction">
+      <div class="sec-head">
+        <div class="idx">01 / DIRECTION</div>
+        <div class="txt">
+          <h2>设备感，不是数据看板。</h2>
+          <p>把「监控」当成一台需要被观察的机器：仪表、刻度、工作灯、批次。视觉密度高，但层级只有三层——健康、账号、队列。</p>
+        </div>
+      </div>
+      <div class="dir-grid">
+        <article class="dir-card"><div class="n">01 / INSTRUMENT</div><h3>先看仪表，再看列表</h3><p>总览顶部是一块完整的健康仪表：雷达、<b>上次检查</b>、上次成功、连续运行与检查日志刻度。监控停摆会改变这块仪表的颜色与文案，而不是只写进日志。</p></article>
+        <article class="dir-card"><div class="n">02 / SIGNAL</div><h3>信号绿是「正在发生」</h3><p>绿只给在线、下载中、SSE、播放进度；琥珀只给冷却、等待重试、降级；红只给失败与失效。<b>状态先有文字，再有颜色</b>，色盲用户也能读。</p></article>
+        <article class="dir-card"><div class="n">03 / READOUT</div><h3>数字像仪器读数</h3><p>等宽字体承载时间、路径、批次、进度与大小；右对齐、制表数字、固定小数位。中文正文使用系统黑体，保持 13–15px 的阅读节奏，不做全站等宽。</p></article>
+      </div>
+
+      <div class="principle">
+        <div class="do-dont">
+          <div class="micro">DESIGN RULES / 06</div>
+          <ul>
+            <li><span class="ic ic-check"></span><span><b>一个屏幕只有一个主行动。</b>总览是「立即检查」，监控是「添加监控」，下载是「重试失败」。</span></li>
+            <li><span class="ic ic-check"></span><span><b>异常必须给下一步。</b>凭证失效 → 重新登录；额度冷却 → 自动恢复时间；下载失败 → 原因 + 重试。</span></li>
+            <li><span class="ic ic-check"></span><span><b>路径可截断，但可复制。</b>目录用等宽、省略中段，避免在窄屏撑破布局。</span></li>
+          </ul>
+        </div>
+        <div class="do-dont no">
+          <div class="micro">NOT THIS</div>
+          <ul>
+            <li><span class="ic ic-x"></span><span><b>不做游戏 HUD。</b>没有铺满全屏的扫描线、发光描边、粒子与无意义动效。</span></li>
+            <li><span class="ic ic-x"></span><span><b>不做通用后台模板。</b>没有大面积白卡片、渐变球、圆角胶囊按钮堆叠。</span></li>
+            <li><span class="ic ic-x"></span><span><b>不用颜色代替文字。</b>每个状态都有中文标签与可读的下一步。</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="tokens">
+      <div class="sec-head">
+        <div class="idx">02 / TOKENS</div>
+        <div class="txt">
+          <h2>一套令牌，两种工作环境。</h2>
+          <p>深色是默认的「机房夜间」；浅色是「白天书桌」，不是反色：底色偏纸绿、面板纯白、边框变实、阴影变薄，信号绿加深到可通过正文对比度的墨绿。</p>
+        </div>
+      </div>
+
+      <div class="token-block">
+        <div>
+          <div class="pal-label">DARK / DEFAULT <span class="line"></span>10 COLORS</div>
+          <div class="pal">
+            <div class="sw"><div class="chip" style="background:#070b09"></div><div class="meta"><div class="n">BG</div><div class="h">#070B09</div></div></div>
+            <div class="sw"><div class="chip" style="background:#0d1411"></div><div class="meta"><div class="n">SURFACE</div><div class="h">#0D1411</div></div></div>
+            <div class="sw"><div class="chip" style="background:#16211c"></div><div class="meta"><div class="n">SURFACE 3</div><div class="h">#16211C</div></div></div>
+            <div class="sw"><div class="chip" style="background:#1f2b25"></div><div class="meta"><div class="n">LINE</div><div class="h">#1F2B25</div></div></div>
+            <div class="sw"><div class="chip" style="background:#e9f2ec"></div><div class="meta"><div class="n">TEXT</div><div class="h">#E9F2EC</div></div></div>
+            <div class="sw"><div class="chip" style="background:#84958c"></div><div class="meta"><div class="n">MUTED</div><div class="h">#84958C</div></div></div>
+            <div class="sw"><div class="chip" style="background:#54f0a4"></div><div class="meta"><div class="n">SIGNAL</div><div class="h">#54F0A4</div></div></div>
+            <div class="sw"><div class="chip" style="background:#f2b65c"></div><div class="meta"><div class="n">WAIT</div><div class="h">#F2B65C</div></div></div>
+            <div class="sw"><div class="chip" style="background:#ff7166"></div><div class="meta"><div class="n">FAIL</div><div class="h">#FF7166</div></div></div>
+            <div class="sw"><div class="chip" style="background:#6adcea"></div><div class="meta"><div class="n">DATA</div><div class="h">#6ADCEA</div></div></div>
+          </div>
+        </div>
+
+        <div class="light-pal">
+          <div class="pal-label">LIGHT / DAY SHIFT <span class="line"></span>10 COLORS</div>
+          <div class="pal">
+            <div class="sw light"><div class="chip" style="background:#f1f4ef"></div><div class="meta"><div class="n">BG</div><div class="h">#F1F4EF</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#ffffff"></div><div class="meta"><div class="n">SURFACE</div><div class="h">#FFFFFF</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#e9efe8"></div><div class="meta"><div class="n">SURFACE 3</div><div class="h">#E9EFE8</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#dbe3d9"></div><div class="meta"><div class="n">LINE</div><div class="h">#DBE3D9</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#10201a"></div><div class="meta"><div class="n">TEXT</div><div class="h">#10201A</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#5b6b63"></div><div class="meta"><div class="n">MUTED</div><div class="h">#5B6B63</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#0a6b49"></div><div class="meta"><div class="n">SIGNAL</div><div class="h">#0A6B49</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#8a5a00"></div><div class="meta"><div class="n">WAIT</div><div class="h">#8A5A00</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#b93127"></div><div class="meta"><div class="n">FAIL</div><div class="h">#B93127</div></div></div>
+            <div class="sw light"><div class="chip" style="background:#0b7a8c"></div><div class="meta"><div class="n">DATA</div><div class="h">#0B7A8C</div></div></div>
+          </div>
+        </div>
+
+        <div class="type-spec">
+          <div class="type-panel">
+            <div class="pal-label" style="margin-bottom:2px">TYPE / SYSTEM STACKS <span class="line"></span>NO WEBFONTS</div>
+            <div class="row-line"><span class="tag-k">DISPLAY</span><span class="s-display">监控在线</span></div>
+            <div class="row-line"><span class="tag-k">H2</span><span class="s-h2">上次检查 2 分钟前</span></div>
+            <div class="row-line"><span class="tag-k">BODY</span><span class="s-body">歌单批次结束只发一条汇总，失败时附上歌名。</span></div>
+            <div class="row-line"><span class="tag-k">MONO</span><span class="s-mono">LAST CHECK 23:56:12 · QUEUE 3/5 · 6D 04H</span></div>
+            <div class="note"><b>显示/标题：</b>Bahnschrift → PingFang SC → Microsoft YaHei；<b>正文：</b>PingFang SC → HarmonyOS Sans → Microsoft YaHei；<b>数据：</b>Cascadia Mono → SF Mono → Consolas。全部系统字体，离线可用。</div>
+          </div>
+          <div class="type-panel">
+            <div class="pal-label" style="margin-bottom:8px">SPACING / 4–8 GRID <span class="line"></span></div>
+            <div class="scale-row"><span>4</span><div class="bar" style="width:4px"></div><span>--s1</span></div>
+            <div class="scale-row"><span>8</span><div class="bar" style="width:8px"></div><span>--s2</span></div>
+            <div class="scale-row"><span>12</span><div class="bar" style="width:12px"></div><span>--s3</span></div>
+            <div class="scale-row"><span>16</span><div class="bar" style="width:16px"></div><span>--s4</span></div>
+            <div class="scale-row"><span>24</span><div class="bar" style="width:24px"></div><span>--s6</span></div>
+            <div class="scale-row"><span>32</span><div class="bar" style="width:32px"></div><span>--s7</span></div>
+            <div class="scale-row"><span>48</span><div class="bar" style="width:48px"></div><span>--s9</span></div>
+            <div class="scale-row"><span>64</span><div class="bar" style="width:64px"></div><span>--s10</span></div>
+            <div class="radius-row">
+              <div class="radius-item"><div class="demo" style="border-radius:4px"></div><div class="n">R-XS · 4</div></div>
+              <div class="radius-item"><div class="demo" style="border-radius:6px"></div><div class="n">R-SM · 6</div></div>
+              <div class="radius-item"><div class="demo" style="border-radius:10px"></div><div class="n">R-MD · 10</div></div>
+              <div class="radius-item"><div class="demo" style="border-radius:14px"></div><div class="n">R-LG · 14</div></div>
+            </div>
+            <div class="contrast">
+              <div class="c"><div class="v">16.2 <small>:1</small></div><div class="l">正文 / 深色</div><div class="track"><i style="width:100%"></i></div></div>
+              <div class="c"><div class="v">5.9 <small>:1</small></div><div class="l">次级 / 深色</div><div class="track"><i style="width:36%"></i></div></div>
+              <div class="c"><div class="v">12.7 <small>:1</small></div><div class="l">信号绿 / 深色</div><div class="track"><i style="width:79%"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="components">
+      <div class="sec-head">
+        <div class="idx">03 / COMPONENTS</div>
+        <div class="txt">
+          <h2>状态是主角，控件是配角。</h2>
+          <p>所有组件都围绕「现在发生了什么、下一步做什么」：带文字的状态浮标、质量标签、可取消/重试的任务行、凭证失效的登录卡，以及空状态。</p>
+        </div>
+      </div>
+
+      <div class="comp-grid">
+        <div class="demo">
+          <div class="lbl">STATUS / 语义色</div>
+          <div class="row">
+            <span class="status status-live">监控在线</span>
+            <span class="status status-ok">已完成</span>
+            <span class="status status-info">正在检查</span>
+            <span class="status status-warn">等待冷却</span>
+            <span class="status status-danger">失败</span>
+            <span class="status status-idle">本地已存在</span>
+          </div>
+          <div class="row">
+            <span class="tag tag-ok">+12 新增</span>
+            <span class="tag tag-warn">额度冷却</span>
+            <span class="tag tag-danger">凭证失效</span>
+            <span class="tag tag-info">检查中</span>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">QUALITY / 音质</div>
+          <div class="row">
+            <span class="tag tag-master">MASTER</span>
+            <span class="tag tag-flac">FLAC</span>
+            <span class="tag">320K</span>
+            <span class="tag tag-info">HI-RES</span>
+            <span class="tag">24BIT / 96KHZ</span>
+          </div>
+          <div class="row" style="align-items:center">
+            <span class="plat plat-qq"><span class="ic ic-note"></span>QQ 音乐</span>
+            <span class="plat plat-ne"><span class="ic ic-note"></span>网易云</span>
+            <span class="tag tag-ok">本地</span>
+          </div>
+          <p style="font-size:9px;line-height:1.55;color:var(--muted);margin:auto 0 0">音质标签只用描边色区分，避免大面积实心色块抢占注意力。</p>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">ACTION / 三档层级</div>
+          <div class="row">
+            <button class="btn btn-primary" type="button"><span class="ic ic-plus" aria-hidden="true"></span>添加监控</button>
+            <button class="btn" type="button"><span class="ic ic-refresh" aria-hidden="true"></span>全部检查</button>
+            <button class="btn btn-outline-danger" type="button"><span class="ic ic-refresh" aria-hidden="true"></span>重试失败 2</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-ghost" type="button">取消</button>
+            <button class="btn" type="button" disabled>批量重试</button>
+            <button class="icon-btn" type="button" aria-label="更多"><span class="ic ic-more" aria-hidden="true"></span></button>
+          </div>
+          <p style="font-size:9px;line-height:1.55;color:var(--muted);margin:auto 0 0">主按钮只出现一次；危险动作永远带「失败」或「删除」的具体对象。</p>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">CONTROL / 路径与开关</div>
+          <div class="field">
+            <span class="field-label">保存目录</span>
+            <div class="path-field" style="border:1px solid var(--line-2);border-radius:5px;display:flex;align-items:center;gap:5px;height:29px;padding:0 7px;background:var(--bg-2)">
+              <span class="ic ic-folder" style="width:12px;height:12px;color:var(--muted)" aria-hidden="true"></span>
+              <span class="mono" style="font-size:8.5px;color:var(--text-2)">/vol1/1000/music/QQ</span>
+            </div>
+          </div>
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+            <span style="font-size:10px;color:var(--text-2)">按日期建子文件夹</span>
+            <button class="switch" role="switch" aria-checked="true" aria-label="按日期建子文件夹"></button>
+          </div>
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+            <span style="font-size:10px;color:var(--text-2)">优先 MP3</span>
+            <button class="switch" role="switch" aria-checked="false" aria-label="优先 MP3"></button>
+          </div>
+          <div class="row" style="align-items:center;gap:8px">
+            <span class="micro" style="font-size:7px">并发</span>
+            <span class="stepper"><button type="button" aria-label="减少">−</button><span>3</span><button type="button" aria-label="增加">+</button></span>
+            <span class="micro" style="font-size:7px">失败重试</span>
+            <span class="mono" style="font-size:10px">3 次</span>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">PROGRESS / 三种进行态</div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:9px;margin-bottom:3px"><span class="muted">暧昧 · MASTER</span><span class="mono" style="font-size:8.5px">72%</span></div>
+            <div class="prog"><i style="width:72%"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:9px;margin-bottom:3px"><span class="status status-warn" style="font-size:9px">等待冷却</span><span class="mono" style="font-size:8.5px;color:var(--warn)">06:42:18</span></div>
+            <div class="prog warn quiet"><i style="width:9%"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:9px;margin-bottom:3px"><span class="status status-danger" style="font-size:9px">失败 · 源返回 404</span><span class="mono" style="font-size:8.5px;color:var(--danger)">2/3</span></div>
+            <div class="prog danger"><i style="width:0%"></i></div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">NOW PLAYING / 常驻播放条</div>
+          <div class="play-mini">
+            <div class="cover cv-d" aria-hidden="true"></div>
+            <div class="body"><div class="t">大风吹</div><div class="s">草东没有派对 · 本地 FLAC</div></div>
+            <button class="play" type="button" aria-label="暂停"><span class="ic ic-pause" aria-hidden="true"></span></button>
+          </div>
+          <div style="height:14px;position:relative;border-radius:2px;overflow:hidden">
+            <svg viewBox="0 0 260 24" preserveAspectRatio="none" style="width:100%;height:14px" aria-hidden="true">
+              <path d="M2 8v8 M6 5v14 M10 9v6 M14 6v12 M18 10v4 M22 7v10 M26 4v16 M30 9v6 M34 8v8 M38 5v14 M42 10v4 M46 7v10 M50 3v18 M54 9v6 M58 6v12 M62 8v8 M66 4v16 M70 10v4 M74 7v10 M78 5v14 M82 9v6 M86 6v12 M90 8v8 M94 3v18 M98 10v4 M102 7v10 M106 5v14 M110 9v6 M114 6v12 M118 8v8 M122 4v16 M126 10v4 M130 7v10 M134 5v14 M138 9v6 M142 6v12 M146 8v8 M150 3v18 M154 10v4 M158 7v10 M162 5v14 M166 9v6 M170 6v12 M174 8v8 M178 4v16 M182 10v4 M186 7v10 M190 5v14 M194 9v6 M198 6v12 M202 8v8 M206 4v16 M210 10v4 M214 7v10 M218 5v14 M222 9v6 M226 6v12 M230 8v8 M234 4v16 M238 10v4 M242 7v10 M246 5v14 M250 9v6 M254 6v12 M258 8v8" fill="none" stroke="var(--line-3)" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M2 8v8 M6 5v14 M10 9v6 M14 6v12 M18 10v4 M22 7v10 M26 4v16 M30 9v6 M34 8v8 M38 5v14 M42 10v4 M46 7v10 M50 3v18 M54 9v6 M58 6v12 M62 8v8 M66 4v16 M70 10v4 M74 7v10 M78 5v14 M82 9v6 M86 6v12 M90 8v8 M94 3v18 M98 10v4 M102 7v10 M106 5v14 M110 9v6 M114 6v12 M118 8v8 M122 4v16 M126 10v4 M130 7v10 M134 5v14 M138 9v6 M142 6v12 M146 8v8 M150 3v18 M154 10v4 M158 7v10 M162 5v14 M166 9v6 M170 6v12 M174 8v8 M178 4v16 M182 10v4 M186 7v10 M190 5v14 M194 9v6 M198 6v12 M202 8v8 M206 4v16 M210 10v4 M214 7v10 M218 5v14 M222 9v6 M226 6v12 M230 8v8 M234 4v16 M238 10v4 M242 7v10 M246 5v14 M250 9v6 M254 6v12 M258 8v8" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-linecap="round" clip-path="inset(0 63% 0 0)"/>
+            </svg>
+          </div>
+          <div class="row" style="justify-content:space-between;font-family:var(--font-mono);font-size:7px;color:var(--muted)"><span>01:24</span><span>03:52</span></div>
+        </div>
+
+        <div class="demo">
+          <div class="lbl">EMPTY / 空状态</div>
+          <div class="empty-mini">
+            <div class="em" aria-hidden="true"><span class="ic ic-radar"></span></div>
+            <h4>还没有监控歌单</h4>
+            <p>先登录 QQ 音乐或网易云，选一个歌单开始监控新歌。</p>
+            <button class="btn btn-primary" type="button"><span class="ic ic-plus" aria-hidden="true"></span>添加第一个监控</button>
+          </div>
+        </div>
+
+        <div class="demo wide">
+          <div class="lbl">AUTH / 凭证失效与风控</div>
+          <div class="login-mini">
+            <div class="tabs"><span class="on">QQ 扫码</span><span>微信</span><span>手机号</span><span>Cookie</span></div>
+            <div style="display:grid;grid-template-columns:78px 1fr;gap:10px;align-items:center">
+              <div class="qr"><span class="ic ic-radar" aria-hidden="true"></span><span>二维码<br>2 分钟有效</span></div>
+              <div class="hint">扫码登录只把凭证写入本机 <span class="mono">data/qq_cookie.json</span>。<br><b>网易云 -462 风控</b>属于行为验证，需在同一出口 IP 完成安全验证；兜底是 Cookie 登录（MUSIC_U）。</div>
+            </div>
+          </div>
+          <div class="alert-bar" style="min-height:34px;font-size:10px;padding:0 9px">
+            <span class="ic ic-alert" aria-hidden="true"></span>
+            <span><b>登录已失效</b> · 2 个监控歌单暂停检查</span>
+            <button class="btn" type="button" style="height:24px;font-size:9px;margin-left:auto;background:transparent;border-color:var(--danger-line);color:var(--danger)">重新登录</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="screens">
+      <div class="sec-head">
+        <div class="idx">04 / SCREENS</div>
+        <div class="txt">
+          <h2>八个屏幕，一套仪表。</h2>
+          <p>桌面 1440×900 与手机 390×844 各自设计，不是缩放。桌面保留侧栏与常驻播放条；手机收成 5 个底部标签，把日志与高级配置收进配置页。</p>
+        </div>
+      </div>
+
+      <div class="screens-block">
+        <div class="screen-group">
+          <div class="g-head"><span class="micro">DESKTOP / 1440×900</span><span class="line"></span><span class="count">04 SHOTS</span></div>
+          <div class="desk-grid">
+            <figure class="shot desk" style="margin:0">
+              <div class="frame"><iframe src="screens/desktop-dashboard.html" width="1440" height="900" title="桌面总览" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">01</span><span class="t">总览</span><span class="m">DARK · 1440×900</span><a href="screens/desktop-dashboard.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot desk" style="margin:0">
+              <div class="frame"><iframe src="screens/desktop-monitor.html" width="1440" height="900" title="桌面监控与添加抽屉" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">02</span><span class="t">监控 + 添加抽屉</span><span class="m">DARK · 1440×900</span><a href="screens/desktop-monitor.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot desk" style="margin:0">
+              <div class="frame"><iframe src="screens/desktop-downloads.html" width="1440" height="900" title="桌面下载任务" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">03</span><span class="t">下载 · 任务队列</span><span class="m">LIGHT · 1440×900</span><a href="screens/desktop-downloads.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot desk" style="margin:0">
+              <div class="frame"><iframe src="screens/desktop-settings.html" width="1440" height="900" title="桌面配置" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">04</span><span class="t">配置 · 下载与保存</span><span class="m">DARK · 1440×900</span><a href="screens/desktop-settings.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="screen-group">
+          <div class="g-head"><span class="micro">MOBILE / 390×844</span><span class="line"></span><span class="count">04 SHOTS</span></div>
+          <div class="mob-grid">
+            <figure class="shot mob" style="margin:0">
+              <div class="frame"><iframe src="screens/mobile-dashboard.html" width="390" height="844" title="手机总览" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">05</span><span class="t">总览</span><span class="m">DARK</span><a href="screens/mobile-dashboard.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot mob" style="margin:0">
+              <div class="frame"><iframe src="screens/mobile-monitor.html" width="390" height="844" title="手机监控" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">06</span><span class="t">监控</span><span class="m">LIGHT</span><a href="screens/mobile-monitor.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot mob" style="margin:0">
+              <div class="frame"><iframe src="screens/mobile-downloads.html" width="390" height="844" title="手机下载" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">07</span><span class="t">下载</span><span class="m">DARK</span><a href="screens/mobile-downloads.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+            <figure class="shot mob" style="margin:0">
+              <div class="frame"><iframe src="screens/mobile-player.html" width="390" height="844" title="手机播放器" loading="lazy"></iframe></div>
+              <figcaption class="cap"><span class="n">08</span><span class="t">播放器</span><span class="m">DARK</span><a href="screens/mobile-player.html" target="_blank" rel="noopener">打开</a></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="decisions">
+      <div class="sec-head">
+        <div class="idx">05 / DECISIONS</div>
+        <div class="txt">
+          <h2>信息架构的四个取舍。</h2>
+          <p>为了让「监控是否活着」优先于「功能是否齐全」，我做了四个会改变日常使用路径的决定。</p>
+        </div>
+      </div>
+      <div class="dec-grid">
+        <div class="dec"><div class="n">01</div><div><h3>健康条优先于欢迎语</h3><p>顶部不放「早上好」，直接给 <b>上次检查 / 上次成功 / 连续运行 / 下一轮</b>。所有页面共享同一组健康语义，异常只在总览与相关页放大。</p></div></div>
+        <div class="dec"><div class="n">02</div><div><h3>双平台合并为「账号 + 徽标」</h3><p>不再把 QQ 音乐与网易云拆成两套页面。平台只在账号卡、任务行与筛选器里以徽标出现；歌单与任务跨平台统一排序。</p></div></div>
+        <div class="dec"><div class="n">03</div><div><h3>监控与下载共享「队列」概念</h3><p>监控页右侧是检查引擎与下一轮；下载页右侧是并发、等待、冷却与批次。两页都用同一个「批次」对象，避免「歌单更新」和「下载完成」两套口径。</p></div></div>
+        <div class="dec"><div class="n">04</div><div><h3>手机只留 5 个标签</h3><p>总览 / 监控 / 下载 / 搜索 / 配置。日志与高级设置收进配置页，避免 6–7 个底部标签拥挤；播放器从迷你条上滑展开，而不是第 6 个标签。</p></div></div>
+      </div>
+    </section>
+
+    <footer class="idx-foot">
+      <div class="col">
+        <div class="micro">ASSUMPTIONS</div>
+        <p>演示数据：检查间隔 5 分钟；网易云凭证失效为演示故障；QQ 今日额度 38/50；专辑封面为 CSS/SVG 抽象占位，非真实封面。</p>
+      </div>
+      <div class="col">
+        <div class="micro">LOCAL ONLY</div>
+        <p>无 CDN、无外链字体与图片；图标为内联 CSS mask SVG；系统字体栈；可直接从 file:// 打开。</p>
+      </div>
+      <div class="col">
+        <div class="micro">FILES</div>
+        <p><span class="mono">screens/*.html</span> · <span class="mono">screens/signal.css</span> · <span class="mono">screens/icons.css</span> · <span class="mono">shots/*.png</span></p>
+      </div>
+      <div class="right">DIRECTION B / 03<br>SIGNAL RADAR<br>2026.12.04</div>
+    </footer>
+  </div>
+</main>
+<script>
+/* Scale each gallery iframe to its frame width so the full screen is visible,
+   never cropped by the frame. The iframe itself stays at its native viewport. */
+function fitGallery(){
+  document.querySelectorAll('.shot').forEach(function(shot){
+    var frame = shot.querySelector('.frame');
+    var iframe = shot.querySelector('iframe');
+    if(!frame || !iframe) return;
+    var w = parseFloat(iframe.getAttribute('width')) || 1440;
+    var h = parseFloat(iframe.getAttribute('height')) || 900;
+    var s = frame.clientWidth / w;
+    iframe.style.transform = 'scale(' + s + ')';
+    frame.style.height = (h * s) + 'px';
+  });
+}
+window.addEventListener('load', fitGallery);
+window.addEventListener('resize', fitGallery);
+fitGallery();
+</script>
+</body>
+</html>

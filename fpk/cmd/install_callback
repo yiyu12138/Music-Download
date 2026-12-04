@@ -1,0 +1,11 @@
+#!/bin/bash
+# 安装时尝试创建音乐目录并修正权限（失败不阻塞安装）。
+set -u
+ETC_DIR="${TRIM_PKGETC:-/var/apps/music-monitor/etc}"
+VAR_DIR="${TRIM_PKGVAR:-/var/apps/music-monitor/var}"
+MUSIC_DIR="${MUSIC_DIR:-/vol1/1000/music}"
+
+mkdir -p "$VAR_DIR/data" "$ETC_DIR" 2>/dev/null
+printf '%s' "$MUSIC_DIR" > "$ETC_DIR/music_dir" 2>/dev/null
+mkdir -p "$MUSIC_DIR" 2>/dev/null && chmod 755 "$MUSIC_DIR" 2>/dev/null
+exit 0

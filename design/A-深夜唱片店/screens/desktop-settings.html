@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配置 · Music Monitor 深夜唱片店</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="app">
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 4v3.4M19.8 12h-3.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5 8.2 10.7"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.8c0-3.4-2.7-5.8-6-5.8S6 6.4 6 9.8c0 4.2-1.5 5.7-1.5 5.7h15S18 14 18 9.8Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.5 6v12L9 12Z" fill="currentColor" stroke="none"/><path d="M6.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.5 6v12L15 12Z" fill="currentColor" stroke="none"/><path d="M17.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h10M4 12h10M4 17h6"/><path d="M17 8v8.2a2.4 2.4 0 1 1-2-2.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 9.5v4.5M12 17.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h11M8 12h11M8 18h11M4.5 6h.2M4.5 12h.2M4.5 18h.2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4 3.5 10.5l7 2.5 2.5 7Z"/><path d="M20 4 10.5 13"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3M15 12v2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 5h7l9 9-7 7-9-9Z"/><circle cx="8.5" cy="9.5" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V8.5m0 0 3.8 3.8M12 8.5l-3.8 3.8"/><path d="M5 4.5h14"/></symbol>
+</svg>
+
+<div class="vignette" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text"><strong>Music Monitor</strong><span>深夜唱片店 · 24H</span></div>
+    </div>
+    <div class="side-label">目录 / Catalog</div>
+    <nav class="nav">
+      <a class="nav-link" href="desktop-dashboard.html"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>总览</span></a>
+      <a class="nav-link" href="desktop-monitor.html"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg><span>监控</span><span class="nav-count">6</span></a>
+      <a class="nav-link" href="desktop-downloads.html"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>下载</span><span class="nav-count">5</span></a>
+      <a class="nav-link" href="#search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>搜索</span></a>
+      <a class="nav-link" href="desktop-settings.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>配置</span></a>
+      <a class="nav-link" href="#logs"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg><span>日志</span></a>
+    </nav>
+    <div class="side-label">系统 / System</div>
+    <nav class="nav" aria-label="系统">
+      <a class="nav-link" href="#accounts"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>平台账号</span></a>
+      <a class="nav-link" href="#library"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>音乐库</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="side-health">
+        <span class="beacon" aria-hidden="true"></span>
+        <div><b>上次检查 · 2 分钟前</b><span>12:47:03 · 下次 13:02</span></div>
+      </div>
+      <div class="theme-seg" role="group" aria-label="主题">
+        <button type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>日间</button>
+        <button type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>夜间</button>
+        <button type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg>自动</button>
+      </div>
+      <div class="side-version"><span>v2.0.0 · fnOS</span><span class="dot" aria-hidden="true"></span><span>局域网</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-context">
+        <span class="shop">深夜唱片店</span><span class="sep" aria-hidden="true"></span>
+        <span>配置 · 日间模式</span><span class="sep" aria-hidden="true"></span>
+        <span class="clock">2026.12.04 THU 23:47</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="search-pill" type="button" aria-label="全局搜索"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>搜索歌曲、歌手或歌单</span><kbd>⌘K</kbd></button>
+        <button class="icon-btn" type="button" aria-label="切换主题"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button class="icon-btn notice-dot" type="button" aria-label="通知，1 条未读"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+        <span class="avatar" aria-label="当前用户 阿树">树</span>
+      </div>
+    </header>
+
+    <div class="page page--dash">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Settings <span class="cn">配置</span></div>
+          <h1 class="page-title">店铺的<em>规矩</em></h1>
+          <p class="page-sub">保存后立即生效，无需重启 · 上次保存 <span class="mono">23:41:08</span></p>
+        </div>
+        <div class="head-actions">
+          <span class="save-state"><span class="dot" aria-hidden="true"></span>已保存</span>
+          <button class="btn btn-ghost" type="button">恢复默认</button>
+          <button class="btn btn-primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>保存配置</button>
+        </div>
+      </div>
+
+      <div class="account-strip" style="margin-top:10px" aria-label="账号与安全摘要">
+        <div class="as-item"><span class="plat plat--qq" aria-hidden="true">QQ</span><div><b>晚风过站</b><span>绿钻 LV.9 · 今日额度 62 / 190</span></div><span class="status status--ok"><span class="dot" aria-hidden="true"></span>正常</span></div>
+        <div class="as-item"><span class="plat plat--ne" aria-hidden="true">NE</span><div><b>夜航西飞</b><span>黑胶 VIP · Cookie 剩余 18 天</span></div><span class="status status--ok"><span class="dot" aria-hidden="true"></span>正常</span></div>
+        <div class="as-item"><svg class="ic" style="width:14px;height:14px;color:var(--gold)" aria-hidden="true"><use href="#i-lock"/></svg><div><b>应用密码</b><span>已设置 · 会话 30 天</span></div></div>
+        <div class="as-spacer"></div>
+        <div class="as-actions"><button class="link" type="button">账号与安全 <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
+      </div>
+
+      <div class="settings-shell" style="margin-top:10px">
+        <nav class="anchor-nav" aria-label="配置分区">
+          <span class="label">设置目录</span>
+          <a class="anchor-link" href="#accounts"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>账号与安全</a>
+          <a class="anchor-link" href="#download" aria-current="true"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
+          <a class="anchor-link" href="#location"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>保存位置</a>
+          <a class="anchor-link" href="#meta"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>标签与歌词</a>
+          <a class="anchor-link" href="#monitor"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg>歌单监控</a>
+          <a class="anchor-link" href="#notify"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>通知</a>
+          <a class="anchor-link" href="#sources"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>下载源</a>
+          <a class="anchor-link" href="#about"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>关于</a>
+          <div class="anchor-note">
+            <b>配置即改即生效</b>
+            <span>/vol1/@appdata/music-monitor</span>
+            <button class="link" type="button">打开数据目录 <svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>
+          </div>
+        </nav>
+
+        <div class="settings-cols">
+          <div class="cfg-stack">
+            <section class="card cfg-card" id="download" aria-labelledby="cfg-download-title">
+              <div class="cfg-head">
+                <span class="cfg-ico" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+                <div class="cfg-title"><h2 id="cfg-download-title">下载</h2><p>渠道、并发与额度冷却 · 两个平台共用</p></div>
+                <span class="badge">双平台</span>
+              </div>
+              <div class="cfg-body">
+                <div class="channel-grid" role="radiogroup" aria-label="下载渠道">
+                  <label class="channel channel--tile">
+                    <input type="radio" name="channel" value="both" checked>
+                    <span class="channel-top"><span class="radio" aria-hidden="true"></span><span class="channel-tag">推荐</span></span>
+                    <span class="channel-txt"><b>两者都用</b><small>官方优先，失败回退下载源</small></span>
+                  </label>
+                  <label class="channel channel--tile">
+                    <input type="radio" name="channel" value="official">
+                    <span class="channel-top"><span class="radio" aria-hidden="true"></span></span>
+                    <span class="channel-txt"><b>只用官方</b><small>只走账号，消耗每日额度</small></span>
+                  </label>
+                  <label class="channel channel--tile">
+                    <input type="radio" name="channel" value="source">
+                    <span class="channel-top"><span class="radio" aria-hidden="true"></span></span>
+                    <span class="channel-txt"><b>只用下载源</b><small>不占额度，无需登录</small></span>
+                  </label>
+                </div>
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>最大并发下载数</b><small>两个平台各自按这个数量并行下载</small></div>
+                  <div class="cfg-value"><input class="field num-field" type="number" value="3" min="1" max="20" aria-label="最大并发下载数"></div>
+                </div>
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>限额冷却后重试</b><small>QQ 额度用尽后等这么久再自动重试</small></div>
+                  <div class="cfg-value"><input class="field" style="width:150px" type="text" value="86400 秒 · 24 小时" aria-label="冷却后重试间隔"></div>
+                </div>
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>优先 MP3，避免 OGG</b><small>个别播放器不支持 .ogg 时开启</small></div>
+                  <div class="cfg-value"><label class="switch"><input type="checkbox" checked aria-label="优先 MP3"><span class="track" aria-hidden="true"></span></label></div>
+                </div>
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>自动音质顺序</b><small>账号当前可用的最高音质</small></div>
+                  <div class="quality-line">
+                    <span class="badge badge--master">MASTER</span><span class="arrow">›</span>
+                    <span class="badge badge--hi">FLAC</span><span class="arrow">›</span>
+                    <span class="badge">OGG 640</span><span class="arrow">›</span>
+                    <span class="badge">MP3 320</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card cfg-card" id="notify" aria-labelledby="cfg-notify-title">
+              <div class="cfg-head">
+                <span class="cfg-ico" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></span>
+                <div class="cfg-title"><h2 id="cfg-notify-title">通知</h2><p>歌单批次结束后只发一条汇总，不逐首推送</p></div>
+                <button class="btn btn-ghost btn-sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>发送测试</button>
+              </div>
+              <div class="cfg-body">
+                <div class="notify-list">
+                  <div class="notify-row">
+                    <span class="notify-ico" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></span>
+                    <div class="notify-txt"><b>Bark</b><span>api.day.app · 设备 1 · 最后送达 23:48</span></div>
+                    <span class="badge badge--gold">已启用</span>
+                    <label class="switch"><input type="checkbox" checked aria-label="启用 Bark"><span class="track" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="notify-row">
+                    <span class="notify-ico" aria-hidden="true"><svg class="ic"><use href="#i-send"/></svg></span>
+                    <div class="notify-txt"><b>企业微信机器人</b><span>未配置 Webhook</span></div>
+                    <span class="badge">未启用</span>
+                    <label class="switch"><input type="checkbox" aria-label="启用企业微信"><span class="track" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="notify-row">
+                    <span class="notify-ico" aria-hidden="true"><svg class="ic"><use href="#i-send"/></svg></span>
+                    <div class="notify-txt"><b>Telegram</b><span>@ashu_night · 通过本机代理</span></div>
+                    <span class="badge badge--gold">已启用</span>
+                    <label class="switch"><input type="checkbox" checked aria-label="启用 Telegram"><span class="track" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="notify-row">
+                    <span class="notify-ico" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
+                    <div class="notify-txt"><b>通用 Webhook</b><span>未配置地址</span></div>
+                    <span class="badge">未启用</span>
+                    <label class="switch"><input type="checkbox" aria-label="启用 Webhook"><span class="track" aria-hidden="true"></span></label>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="cfg-stack">
+            <section class="card cfg-card" id="location" aria-labelledby="cfg-location-title">
+              <div class="cfg-head">
+                <span class="cfg-ico" aria-hidden="true"><svg class="ic"><use href="#i-folder"/></svg></span>
+                <div class="cfg-title"><h2 id="cfg-location-title">保存位置</h2><p>下载文件落到 NAS 的哪里</p></div>
+                <span class="badge badge--gold">目录可写</span>
+              </div>
+              <div class="cfg-body">
+                <div class="fieldrow">
+                  <div class="cfg-label"><b>单曲 / 搜索目录</b></div>
+                  <input class="field" type="text" value="/vol1/1000/music/单曲" aria-label="单曲下载目录">
+                  <span class="field-check"><span class="dot" aria-hidden="true"></span>755</span>
+                </div>
+                <div class="fieldrow">
+                  <div class="cfg-label"><b>歌单根目录</b></div>
+                  <input class="field" type="text" value="/vol1/1000/music" aria-label="歌单下载根目录">
+                  <span class="field-check"><span class="dot" aria-hidden="true"></span>755</span>
+                </div>
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>歌单按名称建子文件夹</b><small>开启后：/歌单名/ · 可叠加日期子目录</small></div>
+                  <div class="cfg-value"><label class="switch"><input type="checkbox" checked aria-label="歌单按名称建子文件夹"><span class="track" aria-hidden="true"></span></label></div>
+                </div>
+                <div class="mini-switch-row" aria-label="写入元数据">
+                  <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" checked aria-label="写入标签"><span class="track" aria-hidden="true"></span></label>写入标签</span>
+                  <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" checked aria-label="写入封面"><span class="track" aria-hidden="true"></span></label>写入封面</span>
+                  <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" checked aria-label="生成 lrc 文件"><span class="track" aria-hidden="true"></span></label>生成 .lrc</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="card cfg-card" id="monitor" aria-labelledby="cfg-monitor-title">
+              <div class="cfg-head">
+                <span class="cfg-ico" aria-hidden="true"><svg class="ic"><use href="#i-radar"/></svg></span>
+                <div class="cfg-title"><h2 id="cfg-monitor-title">歌单监控</h2><p>上次 12:47:03 · 下次 13:02:10</p></div>
+                <span class="badge badge--gold">运行中</span>
+              </div>
+              <div class="cfg-body">
+                <div class="cfg-row">
+                  <div class="cfg-label"><b>检查间隔</b><small>最低 60 秒；6 个歌单约 12 秒完成</small></div>
+                  <div class="cfg-value" style="display:flex;align-items:center;gap:8px">
+                    <input class="field num-field" type="number" value="60" aria-label="检查间隔秒数">
+                    <span class="faint" style="font-size:9px">秒</span>
+                    <button class="btn btn-ghost btn-sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>立即检查</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card cfg-card" id="sources" aria-labelledby="cfg-sources-title">
+              <div class="cfg-head">
+                <span class="cfg-ico" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
+                <div class="cfg-title"><h2 id="cfg-sources-title">下载源</h2><p>洛雪 LX 源 · 越靠上越优先</p></div>
+                <button class="btn btn-ghost btn-sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>导入</button>
+              </div>
+              <div class="cfg-body">
+                <div class="source-row">
+                  <span class="source-grip" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <div class="source-main"><b>六音 · 全平台源</b><span>lx-source-6yin.js · v2.1.4</span></div>
+                  <span class="source-tag">已启用</span>
+                  <label class="switch"><input type="checkbox" checked aria-label="启用六音下载源"><span class="track" aria-hidden="true"></span></label>
+                </div>
+                <div class="source-row">
+                  <span class="source-grip" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <div class="source-main"><b>GD Studio 音源</b><span>gdstudio.js · v1.0.8</span></div>
+                  <span class="source-tag">已启用</span>
+                  <label class="switch"><input type="checkbox" checked aria-label="启用 GD Studio 下载源"><span class="track" aria-hidden="true"></span></label>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="player" aria-label="播放条">
+  <div class="player-progress" role="progressbar" aria-label="播放进度" aria-valuenow="41" aria-valuemin="0" aria-valuemax="100"><span style="width:41%"></span></div>
+  <div class="player-left">
+    <div class="cover art-7"><span class="cv-tag">MM-PL4</span></div>
+    <div class="player-meta"><div class="p-title">雨夜曼彻斯特</div><div class="p-sub">陈婧霏 · 深夜驾驶 City Pop</div></div>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+  <div class="player-center">
+    <button class="icon-btn" type="button" aria-label="上一首"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+    <button class="player-play" type="button" aria-label="暂停"><svg class="ic ic--fill" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button class="icon-btn" type="button" aria-label="下一首"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <span class="player-time">1:42 <span>/ 4:06</span></span>
+  </div>
+  <div class="player-right">
+    <span class="badge badge--hi">HI-RES</span>
+    <button class="icon-btn" type="button" aria-label="音量"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg></button>
+    <div class="vol" aria-hidden="true"><i></i></div>
+    <button class="icon-btn" type="button" aria-label="播放队列"><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg></button>
+    <button class="icon-btn" type="button" aria-label="收起播放条"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+  </div>
+</footer>
+<div class="grain" aria-hidden="true"></div>
+</body>
+</html>

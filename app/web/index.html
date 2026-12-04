@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-theme-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Music Monitor · 深夜唱片店</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="app">
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-discover" viewBox="0 0 24 24"><path d="M12 3.5l1.6 4.2 4.2 1.6-4.2 1.6L12 15.1l-1.6-4.2L6.2 9.3l4.2-1.6Z"/><path d="M18.5 14.5l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8Z"/><path d="M5 15.5l.6 1.5 1.5.6-1.5.6L5 19.7l-.6-1.5-1.5-.6 1.5-.6Z"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 4v3.4M19.8 12h-3.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5 8.2 10.7"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.5 4.5V8H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9.8c0-3.4-2.7-5.8-6-5.8S6 6.4 6 9.8c0 4.2-1.5 5.7-1.5 5.7h15S18 14 18 9.8Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.5 6v12L9 12Z" fill="currentColor" stroke="none"/><path d="M6.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.5 6v12L15 12Z" fill="currentColor" stroke="none"/><path d="M17.5 6v12" stroke-width="1.8"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="m16 9 5 6M21 9l-5 6"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h10M4 12h10M4 17h6"/><path d="M17 8v8.2a2.4 2.4 0 1 1-2-2.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3Z"/><path d="M12 9.5v4.5M12 17.2v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.2 6.3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h11M8 12h11M8 18h11M4.5 6h.2M4.5 12h.2M4.5 18h.2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4 3.5 10.5l7 2.5 2.5 7Z"/><path d="M20 4 10.5 13"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0-5-5m5 5 5-5"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3M15 12v2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 5h7l9 9-7 7-9-9Z"/><circle cx="8.5" cy="9.5" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V8.5m0 0 3.8 3.8M12 8.5l-3.8 3.8"/><path d="M5 4.5h14"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5H5v14h5"/><path d="M14 8l4 4-4 4M9 12h9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6"/><rect x="14.5" y="3.5" width="6" height="6"/><rect x="3.5" y="14.5" width="6" height="6"/><path d="M14.5 14.5h3v3h-3ZM20.5 14.5v6h-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-cookie" viewBox="0 0 24 24"><path d="M20.5 12.4A8.5 8.5 0 1 1 11.6 3.5a3.6 3.6 0 0 0 4.3 4.4 3.6 3.6 0 0 0 4.6 4.5Z"/><circle cx="8.5" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-9.6A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 3C19.5 15.6 12 20 12 20Z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3.5c4.5 0 5.5 10 10 10H20M4 17h3.5c1.6 0 2.7-1.3 3.7-3M17 4l3 3-3 3M17 14l3 3-3 3"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 4l3 3-3 3"/><path d="M20 7H8a4 4 0 0 0-4 4v1"/><path d="M7 20l-3-3 3-3"/><path d="M4 17h12a4 4 0 0 0 4-4v-1"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M9 3h6"/></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h10M4 20h7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0"/><circle cx="12" cy="19.3" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 12"><rect x="1" y="1.5" width="21" height="9" rx="2.2"/><rect x="3" y="3.5" width="16" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M24 4.5v3" stroke-width="2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 18 12"><rect x="1" y="8" width="2.3" height="3.5" rx=".6" fill="currentColor" stroke="none"/><rect x="5.2" y="6" width="2.3" height="5.5" rx=".6" fill="currentColor" stroke="none"/><rect x="9.4" y="3.8" width="2.3" height="7.7" rx=".6" fill="currentColor" stroke="none"/><rect x="13.6" y="1.5" width="2.3" height="10" rx=".6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6Z"/><path d="M14 3.5v4h4M12 11v5m0 0 2-2m-2 2-2-2"/></symbol>
+  <symbol id="i-play-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4l5-3.2Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 20 6v6.2c0 4.4-3.2 7.3-8 8.3-4.8-1-8-3.9-8-8.3V6Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5H5V6h5"/></symbol>
+</svg>
+
+<div id="auth-root" class="auth-root">
+  <div class="auth-loading" role="status">
+    <span class="mini-spinner" aria-hidden="true"></span>
+    <span>正在检查会话…</span>
+  </div>
+</div>
+
+<div id="app-shell" class="shell" hidden>
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text"><strong>Music Monitor</strong><span>深夜唱片店 · 24H</span></div>
+    </div>
+    <div class="side-label">目录 / Catalog</div>
+    <nav class="nav" id="side-nav">
+      <a class="nav-link" href="#/overview" data-route="overview"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>总览</span></a>
+      <a class="nav-link" href="#/discover" data-route="discover"><svg class="ic" aria-hidden="true"><use href="#i-discover"/></svg><span>发现</span><span class="nav-badge-new">NEW</span></a>
+      <a class="nav-link" href="#/monitor" data-route="monitor"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg><span>监控</span><span class="nav-count" id="nav-monitor-count" hidden>0</span></a>
+      <a class="nav-link" href="#/downloads" data-route="downloads"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>下载</span><span class="nav-count" id="nav-download-count" hidden>0</span></a>
+      <a class="nav-link" href="#/search" data-route="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>搜索</span></a>
+      <a class="nav-link" href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>配置</span></a>
+      <a class="nav-link" href="#/logs" data-route="logs"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg><span>日志</span></a>
+    </nav>
+    <div class="side-label">系统 / System</div>
+    <nav class="nav" aria-label="系统">
+      <a class="nav-link" href="#/settings?section=accounts"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>平台账号</span></a>
+      <a class="nav-link" href="#/settings?section=sources"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>下载源</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="side-health" id="side-health">
+        <span class="beacon" aria-hidden="true"></span>
+        <div><b>正在读取巡检状态…</b><span>—</span></div>
+      </div>
+      <div class="theme-seg" role="group" aria-label="主题">
+        <button type="button" data-theme-mode="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>日间</button>
+        <button type="button" data-theme-mode="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>夜间</button>
+        <button type="button" data-theme-mode="auto" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg>自动</button>
+      </div>
+      <div class="side-version"><span id="side-version">v2.0.0</span><span class="dot" aria-hidden="true"></span><span id="side-deploy">自托管</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-context">
+        <span class="shop">深夜唱片店</span>
+        <span class="sep" aria-hidden="true"></span>
+        <span id="page-context">总览</span>
+        <span class="sep" aria-hidden="true"></span>
+        <span class="clock" id="topbar-clock">—</span>
+      </div>
+      <div class="topbar-actions">
+        <form class="search-pill topbar-search" id="global-search-form" role="search" autocomplete="off">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="global-search-input" type="search" placeholder="搜索歌曲、歌手" aria-label="搜索歌曲、歌手">
+          <kbd>⌘K</kbd>
+        </form>
+        <button class="icon-btn topbar-search-btn" type="button" data-global-search aria-label="搜索"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button class="icon-btn" type="button" id="theme-btn" aria-label="切换主题"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <button class="icon-btn" type="button" id="bell-btn" aria-label="查看需要处理的事项"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></button>
+        <div class="user-wrap">
+          <button class="avatar" type="button" id="user-btn" aria-label="账户菜单" aria-expanded="false">M</button>
+          <div class="user-menu" id="user-menu" hidden>
+            <div class="user-menu-head"><span class="avatar" aria-hidden="true">M</span><div><b>应用已登录</b><span>单用户模式</span></div></div>
+            <button type="button" class="user-menu-item" id="user-settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>配置</button>
+            <button type="button" class="user-menu-item" id="user-logout"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>退出登录</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div id="page-root" class="page" aria-live="polite"></div>
+  </main>
+</div>
+
+<div id="mobile-mini" class="m-mini" hidden></div>
+<nav id="mobile-nav" class="m-tabbar" aria-label="主导航" hidden>
+  <a class="m-tab" href="#/overview" data-route="overview"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>总览</a>
+  <a class="m-tab" href="#/discover" data-route="discover"><svg class="ic" aria-hidden="true"><use href="#i-discover"/></svg>发现</a>
+  <a class="m-tab" href="#/monitor" data-route="monitor"><svg class="ic" aria-hidden="true"><use href="#i-radar"/></svg>监控</a>
+  <a class="m-tab" href="#/downloads" data-route="downloads"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
+  <a class="m-tab" href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>配置</a>
+</nav>
+
+<footer id="player-bar" class="player" aria-label="播放条" hidden></footer>
+<div id="full-player" class="m-player full-player" hidden aria-label="全屏播放器"></div>
+<div id="modal-root" hidden></div>
+<div id="toast-root" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+<audio id="audio-player" preload="metadata"></audio>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
