@@ -1,11 +1,11 @@
 {
   ".url": {
     "music-monitor.Application": {
-      "title": "{display_name}",
+      "title": "音乐监控",
       "icon": "images/icon_{0}.png",
       "type": "url",
       "protocol": "http",
-      "port": "{port}",
+      "port": 6696,
       "url": "/",
       "allUsers": false
     }
