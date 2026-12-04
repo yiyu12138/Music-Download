@@ -1,0 +1,311 @@
+/* =========================================================
+   Music Monitor · 奶油唱片 (Cream Vinyl) theme overlay
+   在现有组件结构上换成方向 C 的纸感、陶土橙与编辑式排版。
+   ========================================================= */
+
+:root {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Source Han Serif SC",
+    "Noto Serif CJK SC", "Songti SC", STSong, SimSun, serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 10px;
+
+  --ok: #52603f;
+  --warn: #8a5c16;
+  --bad: #9c2a1f;
+  --info: #52606f;
+
+  --player-bg: #211c15;
+  --player-fg: #f6eedd;
+  --player-line: #3a3226;
+}
+
+/* ---- 浅色：奶油唱片套（默认） ---- */
+html[data-theme="light"] {
+  --bg: #f4eedf;
+  --bg-deep: #ede4d1;
+  --surface: #fbf6ea;
+  --surface-2: #ede4d1;
+  --surface-3: #e4d8c0;
+  --surface-glass: rgba(251, 246, 234, .88);
+  --line: #ded2bc;
+  --line-strong: #c8b89d;
+  --text: #221d16;
+  --text-2: #453d30;
+  --muted: #6e6250;
+  --faint: #776952;
+  --gold: #b4462a;
+  --gold-hi: #c95a38;
+  --gold-dim: #8c3220;
+  --gold-ink: #fff8ec;
+  --gold-soft: rgba(180, 70, 42, .10);
+  --ok: #52603f;
+  --ok-soft: #e5e6d3;
+  --warn: #8a5c16;
+  --warn-soft: #f4e4c6;
+  --bad: #9c2a1f;
+  --bad-soft: #f2d8d1;
+  --info: #52606f;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, .5) inset;
+  --shadow-card: 0 20px 40px -30px rgba(58, 43, 22, .35);
+  --shadow-player: 0 24px 60px -30px rgba(30, 20, 8, .55);
+  --grain-opacity: .035;
+  --art-line: rgba(65, 48, 25, .16);
+}
+
+/* ---- 深色：夜间台灯 ---- */
+html[data-theme="dark"] {
+  --bg: #1c1813;
+  --bg-deep: #17140f;
+  --surface: #252019;
+  --surface-2: #2b251d;
+  --surface-3: #332b21;
+  --surface-glass: rgba(37, 32, 25, .88);
+  --line: #393225;
+  --line-strong: #4b4234;
+  --text: #f4ebd9;
+  --text-2: #d8cdb8;
+  --muted: #b3a78f;
+  --faint: #998b72;
+  --gold: #e07b4e;
+  --gold-hi: #f0956a;
+  --gold-dim: #bf6238;
+  --gold-ink: #2a150d;
+  --gold-soft: rgba(224, 123, 78, .12);
+  --ok: #aab98c;
+  --ok-soft: #2b3120;
+  --warn: #e2b163;
+  --warn-soft: #3a2d19;
+  --bad: #ee8b79;
+  --bad-soft: #3d211b;
+  --info: #9fb7c0;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, .03) inset;
+  --shadow-card: 0 20px 46px -30px rgba(0, 0, 0, .7);
+  --shadow-player: 0 24px 60px -24px rgba(0, 0, 0, .8);
+  --grain-opacity: .05;
+  --art-line: rgba(244, 235, 217, .16);
+}
+
+/* ---- 纸张与排版 ---- */
+html[data-theme="light"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body::before {
+  mix-blend-mode: multiply;
+}
+
+h1, h2, h3, .page-title, .brand-text strong, .auth-hero h1, .m-player-title {
+  letter-spacing: -.015em;
+}
+
+.page-title, .brand-text strong, .auth-hero h1 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+.page-title em, .brand-text strong em {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.eyebrow, .side-label, .mono-inline, .mon-dir, .cfg-note {
+  letter-spacing: .12em;
+}
+
+/* ---- 侧栏 / 顶栏 ---- */
+html[data-theme="light"] .sidebar {
+  background: var(--bg-deep);
+  border-right: 1px solid var(--line);
+}
+
+html[data-theme="light"] .topbar {
+  background: color-mix(in oklch, var(--bg) 88%, white);
+  border-bottom: 1px solid var(--line);
+}
+
+html[data-theme="light"] .nav-link[aria-current="page"] {
+  background: var(--surface);
+  border-left-color: var(--gold);
+  color: var(--text);
+}
+
+/* ---- 卡片：细线、小圆角、无重阴影 ---- */
+.card, .content-box, .cfg-card, .acct-card, .mon-row, .rec-card,
+.dl-row, .track-row, .batch-card, .log-panel, .task-section,
+.auth-card, .modal-card, .panel {
+  border-radius: var(--r-md);
+}
+
+.rec-card, .dl-row, .track-row, .mon-row, .acct-card {
+  box-shadow: none;
+}
+
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.rec-card:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in oklch, var(--surface) 92%, var(--gold) 8%);
+}
+
+/* ---- 按钮 ---- */
+.btn, .chip, .input, .select, .textarea {
+  border-radius: var(--r-sm);
+}
+
+.btn-primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+
+.btn-primary:hover {
+  background: var(--gold-hi);
+  border-color: var(--gold-hi);
+}
+
+.btn-ghost {
+  border-color: var(--line-strong);
+  color: var(--text-2);
+}
+
+/* ---- 喜欢按钮 ---- */
+.btn-heart {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--gold);
+  min-width: 84px;
+}
+
+.btn-heart:hover {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+}
+
+.btn-heart.is-liked {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+
+.rec-actions {
+  gap: 6px;
+}
+
+/* ---- 播放条：黑胶托盘 ---- */
+.player {
+  background: var(--player-bg);
+  color: var(--player-fg);
+  border-top-color: var(--player-line);
+}
+
+html[data-theme="light"] .player {
+  border-color: var(--player-line);
+}
+
+.player .p-title, .player .p-sub, .player .player-time {
+  color: var(--player-fg);
+}
+
+.player .p-sub {
+  color: #b8ab96;
+}
+
+.m-mini {
+  background: var(--player-bg);
+  color: var(--player-fg);
+  border: 1px solid var(--player-line);
+}
+
+/* ---- 移动端标签栏 ---- */
+html[data-theme="light"] .m-tabbar {
+  background: color-mix(in oklch, var(--bg) 92%, white);
+  border-top: 1px solid var(--line);
+}
+
+html[data-theme="light"] .m-tab[aria-current="page"] {
+  color: var(--gold);
+}
+
+/* ---- 选中状态 ---- */
+.tab[aria-selected="true"], .anchor-link[aria-current="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+
+/* ---- 设置页布局修正 ---- */
+.settings-page .anchor-link {
+  background: transparent !important;
+  color: var(--muted) !important;
+  border: 0 !important;
+  border-left: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  justify-content: flex-start;
+  text-align: left;
+  padding-left: 12px;
+}
+.settings-page .anchor-link:hover {
+  background: var(--gold-soft) !important;
+  color: var(--text-2) !important;
+}
+.settings-page .anchor-link[aria-current="true"] {
+  background: var(--gold-soft) !important;
+  color: var(--gold) !important;
+  border-left-color: var(--gold) !important;
+}
+.settings-page .settings-cols {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.settings-page .settings-cols .account-grid,
+.settings-page .account-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.settings-page .settings-savebar {
+  position: static !important;
+  bottom: auto !important;
+  margin-top: 18px;
+}
+.settings-page .page,
+.settings-shell {
+  padding-bottom: calc(var(--player-h) + 42px);
+}
+.settings-page .acct-card,
+.settings-page .acct-head,
+.settings-page .acct-name {
+  min-width: 0;
+}
+.settings-page .acct-name,
+.settings-page .acct-head > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 发现卡片三按钮同排 ---- */
+.rec-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px;
+}
+.rec-actions .btn {
+  width: 100%;
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
+}

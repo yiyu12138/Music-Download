@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-theme-mode="dark">
+<html lang="zh-CN" data-theme="light" data-theme-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Music Monitor · 深夜唱片店</title>
+<title>唱片雷达 · Music Monitor</title>
 <link rel="stylesheet" href="static/app.css">
+<link rel="stylesheet" href="static/cream.css">
 </head>
 <body class="app">
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
@@ -84,7 +85,7 @@
   <aside class="sidebar" aria-label="主导航">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      <div class="brand-text"><strong>Music Monitor</strong><span>深夜唱片店 · 24H</span></div>
+      <div class="brand-text"><strong>唱片雷达</strong><span>MUSIC MONITOR · 24H</span></div>
     </div>
     <div class="side-label">目录 / Catalog</div>
     <nav class="nav" id="side-nav">
@@ -96,29 +97,24 @@
       <a class="nav-link" href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>配置</span></a>
       <a class="nav-link" href="#/logs" data-route="logs"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg><span>日志</span></a>
     </nav>
-    <div class="side-label">系统 / System</div>
-    <nav class="nav" aria-label="系统">
-      <a class="nav-link" href="#/settings?section=accounts"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>平台账号</span></a>
-      <a class="nav-link" href="#/settings?section=sources"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>下载源</span></a>
-    </nav>
     <div class="sidebar-foot">
       <div class="side-health" id="side-health">
         <span class="beacon" aria-hidden="true"></span>
         <div><b>正在读取巡检状态…</b><span>—</span></div>
       </div>
       <div class="theme-seg" role="group" aria-label="主题">
-        <button type="button" data-theme-mode="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>日间</button>
-        <button type="button" data-theme-mode="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>夜间</button>
+        <button type="button" data-theme-mode="light" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>日间</button>
+        <button type="button" data-theme-mode="dark" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>夜间</button>
         <button type="button" data-theme-mode="auto" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg>自动</button>
       </div>
-      <div class="side-version"><span id="side-version">v2.0.4</span><span class="dot" aria-hidden="true"></span><span id="side-deploy">自托管</span></div>
+      <div class="side-version"><span id="side-version">v2.1.0</span><span class="dot" aria-hidden="true"></span><span id="side-deploy">自托管</span></div>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div class="topbar-context">
-        <span class="shop">深夜唱片店</span>
+        <span class="shop">唱片雷达</span>
         <span class="sep" aria-hidden="true"></span>
         <span id="page-context">总览</span>
         <span class="sep" aria-hidden="true"></span>

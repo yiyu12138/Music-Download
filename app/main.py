@@ -31,7 +31,7 @@ from app.core import logging_setup
 from app.core.paths import data_dir
 
 logger = logging.getLogger(__name__)
-WEB_DIR = Path(__file__).parent / "web"
+WEB_DIR = Path(os.environ.get("MM_WEB_DIR") or (Path(__file__).parent / "web")).resolve()
 def create_app(base_dir: Path | None = None) -> FastAPI:
     # 下载文件默认 644，保证 NAS 用户能在文件管理器里读取
     os.umask(0o022)

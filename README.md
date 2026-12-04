@@ -2,7 +2,7 @@
 
 自托管的**音乐歌单监控下载器**：同时支持 **QQ 音乐**与**网易云音乐**，监控歌单里的新歌并自动按账号可用的最高音质下载；支持洛雪（LX Music）自定义下载源、标签/封面/歌词写入、批次汇总通知，使用 Docker 部署。
 
-> v2.0.4 重构版。功能基线来自 Music-monitor v1.3.10，重写了数据层、任务/监控/通知核心与鉴权，修复了「应用在跑但监控死了」「半成品被当成已下载」「状态文件写坏」「取消退不出」等历史问题。
+> v2.1.0 重构版。功能基线来自 Music-monitor v1.3.10，重写了数据层、任务/监控/通知核心与鉴权，修复了「应用在跑但监控死了」「半成品被当成已下载」「状态文件写坏」「取消退不出」等历史问题。
 
 ## 功能
 
@@ -23,13 +23,13 @@
 
 ## 界面
 
-正式界面采用 **A · 深夜唱片店**（暖黑 + 香槟金），生产前端在 [`app/web/`](app/web/)，由 FastAPI 直接托管；三套方向的完整设计稿与截图见 [`design/`](design/)。
+正式界面采用 **C · 奶油唱片**（暖奶油纸 + 黑胶橙 + 编辑式排版），生产前端在 [`app/web/`](app/web/)，由 FastAPI 直接托管；三套方向的完整设计稿与截图见 [`design/`](design/)。
 
-![总览](design/A-深夜唱片店/shots/desktop-dashboard.png)
+![总览](design/C-奶油唱片/shots/desktop-dashboard.png)
 
-![监控](design/A-深夜唱片店/shots/desktop-monitor.png)
+![配置](design/C-奶油唱片/shots/desktop-settings.png)
 
-![手机](design/A-深夜唱片店/shots/mobile-dashboard.png)
+![手机](design/C-奶油唱片/shots/mobile-dashboard.png)
 
 ## 快速开始
 

@@ -71,8 +71,8 @@ function showAuth(mode = "login", message = "") {
   authRoot.innerHTML = `
     <div class="auth-screen">
       <div class="auth-hero">
-        <div class="eyebrow">Music Monitor <span class="cn">深夜唱片店</span></div>
-        <h1>深夜<br><em>唱片店</em></h1>
+        <div class="eyebrow">MUSIC MONITOR <span class="cn">奶油唱片</span></div>
+        <h1>唱片<br><em>雷达</em></h1>
         <p class="lead">歌单在后台安静地巡检，新歌落下时自动入库。<b>单用户、自托管、局域网。</b>登录后，所有下载、监控和推荐都在同一张试听台上。</p>
         <div class="auth-art" aria-hidden="true">
           <div class="cover art-hero sleeve"><span class="cv-tag">MM-041</span></div>
@@ -178,7 +178,7 @@ async function bootApp() {
   authRoot.hidden = true;
   appShell.hidden = false;
   if (mobileNav) mobileNav.hidden = false;
-  document.getElementById("side-version").textContent = "v2.0.4";
+  document.getElementById("side-version").textContent = "v2.1.0";
   await Promise.allSettled([refreshDashboard(), refreshTasks(), refreshAccounts()]);
   startSSE();
   initPlayer();

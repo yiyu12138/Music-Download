@@ -15,7 +15,7 @@ export const state = {
   settingsPaths: {},
   sources: [],
   sourcesAvailable: true,
-  themeMode: "dark",
+  themeMode: "light",
   clockOffset: 0,
   page: { name: "overview", query: {}, cleanup: null },
   player: {
@@ -248,7 +248,7 @@ export function statusTag(status) {
 /* ---------- theme ---------- */
 export function themeMode() {
   try {
-    return localStorage.getItem("mm-theme") || "dark";
+    return localStorage.getItem("mm-theme") || "light";
   } catch {
     return "auto";
   }
@@ -260,7 +260,7 @@ export function resolvedTheme(mode = state.themeMode) {
 }
 
 export function applyTheme(mode = themeMode()) {
-  state.themeMode = ["auto", "light", "dark"].includes(mode) ? mode : "dark";
+  state.themeMode = ["auto", "light", "dark"].includes(mode) ? mode : "light";
   try {
     localStorage.setItem("mm-theme", state.themeMode);
   } catch {
