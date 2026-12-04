@@ -2339,3 +2339,373 @@ html[data-theme="light"] .m-tabbar {
     padding: 24px;
   }
 }
+
+/* ---------- 设置：单目录详情 ---------- */
+.settings-detail {
+  min-width: 0;
+  width: 100%;
+  max-width: 840px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-detail .cfg-card {
+  width: 100%;
+}
+
+/* ---------- 发现：每日推荐歌单 ---------- */
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.daily-card {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base), border-color var(--t-base);
+}
+
+.daily-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .05), 0 24px 50px -24px rgba(0, 0, 0, .28);
+}
+
+.daily-cover {
+  position: relative;
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.daily-cover .cover,
+.daily-hero-art .cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.daily-cover .cover::before,
+.daily-hero-art .cover::before {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, .22), transparent 46%),
+    linear-gradient(0deg, rgba(0, 0, 0, .28), transparent 55%),
+    radial-gradient(70% 80% at 78% 18%, rgba(255, 255, 255, .14), transparent 60%);
+}
+
+.daily-cover .cv-tag,
+.daily-hero-art .cv-tag {
+  left: 14px;
+  bottom: 12px;
+  font-size: 9px;
+  letter-spacing: .18em;
+}
+
+.daily-count {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, .42);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+}
+
+.daily-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.daily-open:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+  border-radius: inherit;
+}
+
+.daily-body {
+  padding: 12px 8px 6px;
+}
+
+.daily-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.daily-kicker .badge {
+  height: 20px;
+}
+
+.daily-body h2 {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+
+.daily-body h2 em {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.daily-body p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.daily-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.daily-actions .btn {
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.daily-detail {
+  margin-top: 4px;
+}
+
+.daily-back {
+  margin: 0 0 10px -10px;
+  color: var(--gold);
+}
+
+.daily-hero {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    radial-gradient(80% 120% at 100% 0%, var(--gold-soft), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.daily-hero-art {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 22px 40px -22px rgba(0, 0, 0, .45);
+}
+
+.daily-hero-info .eyebrow {
+  margin-bottom: 8px;
+}
+
+.daily-hero-info h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+
+.daily-hero-info > p {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.daily-list {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.daily-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+.daily-track {
+  display: grid;
+  grid-template-columns: 30px 40px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.daily-track:first-of-type {
+  border-top: 0;
+}
+
+.daily-track:hover {
+  background: color-mix(in srgb, var(--text) 3.5%, transparent);
+}
+
+.daily-index {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: right;
+}
+
+.daily-track .cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+}
+
+.daily-track-main {
+  min-width: 0;
+}
+
+.daily-track-main b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.daily-track-main span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.daily-status {
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.daily-track-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.daily-track-actions .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.daily-track-actions .icon-btn:hover {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.daily-list-empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .settings-detail {
+    max-width: none;
+  }
+
+  .daily-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily-hero {
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .daily-hero-art {
+    width: 116px;
+    height: 116px;
+    border-radius: 14px;
+  }
+
+  .daily-hero-info h1 {
+    font-size: 25px;
+  }
+
+  .daily-track {
+    grid-template-columns: 24px 36px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 8px 10px;
+  }
+
+  .daily-track .cover {
+    width: 36px;
+    height: 36px;
+  }
+
+  .daily-status {
+    display: none;
+  }
+
+  .daily-track-actions .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* 设置页已有页面标题，去掉卡片内重复标题 */
+.settings-detail .cfg-head {
+  display: none;
+}
+
+.settings-detail .cfg-card > .cfg-body:first-child {
+  padding-top: 16px;
+}
+
+.num-field {
+  width: 96px;
+}
+
+.daily-card:hover {
+  transform: none;
+}

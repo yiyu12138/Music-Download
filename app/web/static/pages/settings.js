@@ -7,6 +7,7 @@ import {
   esc,
   events,
   fmtRelative,
+  go,
   icon,
   openModal,
   closeModal,
@@ -31,7 +32,7 @@ let clickHandler = null;
 let inputHandler = null;
 let changeHandler = null;
 let submitHandler = null;
-let initialSection = "";
+let activeSection = "accounts";
 
 const SECTIONS = [
   ["accounts", "账号与安全"],
@@ -46,7 +47,7 @@ const SECTIONS = [
 
 export async function render(root, query = {}) {
   rootRef = root;
-  initialSection = query.section || "";
+  activeSection = SECTIONS.some(([key]) => key === query.section) ? query.section : "accounts";
   dirty = false;
   root.innerHTML = `<div class="loading-block"><span class="spinner-lg"></span><span>正在读取配置…</span></div>`;
   const results = await Promise.allSettled([refreshSettings(), refreshAccounts(), refreshSources()]);
@@ -61,7 +62,6 @@ export async function render(root, query = {}) {
   root.addEventListener("change", changeHandler);
   root.addEventListener("submit", submitHandler);
   applyTheme(state.themeMode);
-  if (initialSection) setTimeout(() => scrollToSection(initialSection), 120);
   return () => {
     root.removeEventListener("click", clickHandler);
     root.removeEventListener("input", inputHandler);
@@ -82,137 +82,171 @@ const cfg = (path, fallback = "") => {
 
 const bool = (path, fallback = false) => Boolean(cfg(path, fallback));
 
+const SECTION_META = {
+  accounts: { title: "账号<em>与安全</em>", sub: "平台登录状态、应用密码与会话" },
+  download: { title: "下载<em>设置</em>", sub: "渠道、并发与额度冷却 · 两个平台共用" },
+  location: { title: "保存<em>位置</em>", sub: "下载文件落到 NAS 的哪里" },
+  meta: { title: "标签<em>与歌词</em>", sub: "下载完成后自动写入" },
+  monitor: { title: "歌单<em>监控</em>", sub: "后台轮询与批次汇总" },
+  notify: { title: "通知<em>设置</em>", sub: "歌单批次结束后只发一条汇总，不逐首推送" },
+  sources: { title: "下载<em>源</em>", sub: "洛雪 LX 源 · 越靠上越优先" },
+  about: { title: "关于<em>本机</em>", sub: "版本、路径与主题" },
+};
+
+const SAVE_SECTIONS = new Set(["download", "location", "meta", "monitor", "notify"]);
+
 function paint(settingsError = null) {
   if (!rootRef) return;
+  const meta = SECTION_META[activeSection] || SECTION_META.accounts;
+  const dataDir = state.settingsPaths?.data_dir ? `数据目录 <span class="mono">${esc(state.settingsPaths.data_dir)}</span> · ` : "";
+  const sectionAction = activeSection === "notify"
+    ? `<button class="btn btn-ghost" type="button" data-settings-action="test-notify">${icon("send")}发送测试</button>`
+    : activeSection === "monitor"
+      ? `<button class="btn btn-ghost" type="button" data-settings-action="check-now">${icon("refresh")}立即检查</button>`
+      : "";
+  const actions = `${sectionAction}${SAVE_SECTIONS.has(activeSection) ? `<button class="btn btn-ghost" type="button" data-settings-action="reset">恢复默认</button><button class="btn btn-primary" type="button" data-settings-action="save">${icon("check")}保存配置</button>` : ""}`;
   rootRef.innerHTML = `
     ${pageHead({
       eyebrow: `Settings <span class="cn">配置</span>`,
-      title: "设置<em>与偏好</em>",
-      sub: `${state.settingsPaths?.data_dir ? `数据目录 <span class="mono">${esc(state.settingsPaths.data_dir)}</span> · ` : ""}保存后立即生效，无需重启`,
-      actions: `<button class="btn btn-ghost" type="button" data-settings-action="reset">恢复默认</button><button class="btn btn-primary" type="button" data-settings-action="save">${icon("check")}保存配置</button>`,
+      title: meta.title,
+      sub: `${dataDir}${meta.sub}`,
+      actions,
     })}
     ${settingsError ? `<div style="margin-top:12px">${errorBlock(settingsError, { actions: `<button class="btn btn-ghost btn-sm" type="button" data-settings-action="reload">${icon("refresh")}重新读取</button>` })}</div>` : ""}
     <div class="settings-mobile-nav" role="tablist" aria-label="配置分区">
-      ${SECTIONS.map(([key, label]) => `<button class="chip" type="button" data-scroll-section="${key}">${label}</button>`).join("")}
+      ${SECTIONS.map(([key, label]) => `<button class="chip" type="button" data-settings-section="${key}" aria-pressed="${key === activeSection}">${label}</button>`).join("")}
     </div>
     <div class="settings-shell settings-page" style="margin-top:14px">
       <nav class="anchor-nav" aria-label="配置分区">
         <span class="label">设置目录</span>
-        ${SECTIONS.map(([key, label]) => `<button class="anchor-link" type="button" data-scroll-section="${key}">${icon(iconFor(key))}${label}</button>`).join("")}
+        ${SECTIONS.map(([key, label]) => `<button class="anchor-link" type="button" data-settings-section="${key}" ${key === activeSection ? 'aria-current="true"' : ""}>${icon(iconFor(key))}${label}</button>`).join("")}
         <div class="anchor-note">
-          <b>配置修改后即时生效</b>
+          <b>每个目录独立设置</b>
           <span>${esc(state.settingsPaths?.data_dir || "数据目录未读取")}</span>
         </div>
       </nav>
-
-      <div class="settings-cols">
-        <div class="cfg-stack">
-          <section class="card cfg-card settings-section" id="settings-accounts">
-            <div class="cfg-head"><span class="cfg-ico">${icon("lock")}</span><div class="cfg-title"><h2>账号与安全</h2><p>平台登录状态、应用密码与会话</p></div></div>
-            <div class="cfg-body" id="accounts-body">${accountBodyHTML()}</div>
-            <div class="cfg-body" style="border-top:1px solid var(--line);padding-top:10px">
-              <form class="pw-form" id="password-form" autocomplete="off">
-                <div class="form-field"><label class="form-label" for="pw-old">当前密码</label><input class="input" id="pw-old" type="password" autocomplete="current-password" required></div>
-                <div class="form-field"><label class="form-label" for="pw-new">新密码</label><input class="input" id="pw-new" type="password" autocomplete="new-password" required></div>
-                <div class="form-field"><label class="form-label" for="pw-confirm">确认新密码</label><input class="input" id="pw-confirm" type="password" autocomplete="new-password" required></div>
-                <button class="btn btn-ghost btn-sm" type="submit">修改密码</button>
-              </form>
-              <p class="form-hint" style="margin-top:6px">修改应用密码会刷新当前会话，平台账号不受影响。</p>
-            </div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-download">
-            <div class="cfg-head"><span class="cfg-ico">${icon("download")}</span><div class="cfg-title"><h2>下载</h2><p>渠道、并发与额度冷却 · 两个平台共用</p></div><span class="badge">双平台</span></div>
-            <div class="cfg-body">
-              <div class="channel-grid" role="radiogroup" aria-label="下载渠道">
-                ${channelTile("both", "两者都用", "官方优先，失败回退下载源", !cfg("download.channel") || cfg("download.channel") === "both", "推荐")}
-                ${channelTile("official", "只用官方", "只走账号，消耗每日额度", cfg("download.channel") === "official")}
-                ${channelTile("source", "只用下载源", "不占额度，无需登录", cfg("download.channel") === "source")}
-              </div>
-              ${numberRow("download.max_concurrent", "最大并发下载数", "两个平台各自按这个数量并行下载", 1, 20)}
-              ${numberRow("download.retry_interval_seconds", "限额冷却后重试（秒）", "官方额度用尽后等待这么久再试", 60, 864000)}
-              ${switchRow("download.prefer_mp3", "优先 MP3，避免 OGG", "个别播放器不支持 .ogg 时开启")}
-              <div class="cfg-row"><div class="cfg-label"><b>自动音质顺序</b><small>账号当前可用的最高音质</small></div><div class="quality-line"><span class="badge badge--master">MASTER</span><span class="arrow">›</span><span class="badge badge--hi">FLAC</span><span class="arrow">›</span><span class="badge">OGG 640</span><span class="arrow">›</span><span class="badge">MP3 320</span></div></div>
-            </div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-notify">
-            <div class="cfg-head"><span class="cfg-ico">${icon("bell")}</span><div class="cfg-title"><h2>通知</h2><p>歌单批次结束后只发一条汇总，不逐首推送</p></div><button class="btn btn-ghost btn-sm" type="button" data-settings-action="test-notify">${icon("send")}发送测试</button></div>
-            <div class="cfg-body">
-              ${notifyChannel("webhook", "Webhook", "通用 JSON 回调", [["notification.webhook.url", "URL", "https://example.com/webhook"]])}
-              ${notifyChannel("bark", "Bark", "iOS 推送", [["notification.bark.server_url", "Server", "https://api.day.app"], ["notification.bark.device_key", "Device Key", "device_key"]])}
-              ${notifyChannel("wecom", "企业微信机器人", "群机器人 Webhook", [["notification.wecom.webhook_url", "Webhook", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"]])}
-              ${notifyChannel("telegram", "Telegram", "Bot Token + Chat ID", [["notification.telegram.bot_token", "Bot Token", "123456:ABC…"], ["notification.telegram.chat_id", "Chat ID", "@channel 或数字 ID"], ["notification.telegram.proxy", "代理", "http://192.168.1.2:7890"], ["notification.telegram.api_base", "API 地址", "可留空，使用官方"]] )}
-              <div class="settings-note">${icon("info")}<span>密钥回显为 ******；保存时原样传回会保留旧值，改动后输入新值即可。</span></div>
-            </div>
-          </section>
-        </div>
-
-        <div class="cfg-stack">
-          <section class="card cfg-card settings-section" id="settings-location">
-            <div class="cfg-head"><span class="cfg-ico">${icon("folder")}</span><div class="cfg-title"><h2>保存位置</h2><p>下载文件落到 NAS 的哪里</p></div><span class="badge badge--gold">${state.settingsPaths?.downloads_root ? "已读取" : "未读取"}</span></div>
-            <div class="cfg-body">
-              ${pathRow("download.default_dir", "单曲 / 搜索目录", "不属于任何歌单的下载放这里")}
-              ${pathRow("download.downloads_root", "歌单根目录", "监控歌单的新歌放这里")}
-              ${switchRow("download.playlist_subfolder", "歌单按名称建子文件夹", "关闭后平铺到根目录")}
-              ${switchRow("download.playlist_date_folder", "默认按日期建子目录", "新歌放进 YYYY-MM-DD 子目录")}
-              <div class="mini-switch-row" aria-label="写入元数据">
-                <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_tags" ${bool("download.write_tags", true) ? "checked" : ""}><span class="track"></span></label>写入标签</span>
-                <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_cover" ${bool("download.write_cover", true) ? "checked" : ""}><span class="track"></span></label>写入封面</span>
-                <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_lyrics" ${bool("download.write_lyrics", true) ? "checked" : ""}><span class="track"></span></label>下载歌词</span>
-              </div>
-            </div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-meta">
-            <div class="cfg-head"><span class="cfg-ico">${icon("tag")}</span><div class="cfg-title"><h2>标签与歌词</h2><p>下载完成后自动写入</p></div></div>
-            <div class="cfg-body">
-              ${switchRow("download.lyric_include_normal", "普通歌词", "平台提供的主歌词")}
-              ${switchRow("download.lyric_include_trans", "翻译歌词", "存在翻译时一并写入")}
-              ${switchRow("download.lyric_include_qrc", "逐字歌词", "仅 QQ 音乐提供")}
-              ${switchRow("download.lyric_write_tag", "歌词写入音频标签", "随文件携带")}
-              ${switchRow("download.lyric_write_lrc", "生成 .lrc 文件", "放在音频同目录")}
-            </div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-monitor">
-            <div class="cfg-head"><span class="cfg-ico">${icon("radar")}</span><div class="cfg-title"><h2>歌单监控</h2><p>后台轮询与批次汇总</p></div><button class="btn btn-ghost btn-sm" type="button" data-settings-action="check-now">${icon("refresh")}立即检查</button></div>
-            <div class="cfg-body">
-              ${numberRow("monitor.check_interval_seconds", "检查间隔（秒）", "最低 60 秒；QQ 与网易云共用", 60, 86400)}
-              ${numberRow("monitor.settle_timeout_seconds", "批次结算超时（秒）", "超时后即使仍有任务也会汇总", 60, 86400)}
-              ${numberRow("monitor.report_max_songs", "汇总最多列出的歌名", "失败歌名最多 8 条，此值限制统计上限", 1, 500)}
-            </div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-sources">
-            <div class="cfg-head"><span class="cfg-ico">${icon("link")}</span><div class="cfg-title"><h2>下载源</h2><p>洛雪 LX 源 · 越靠上越优先</p></div><span class="badge ${state.sourcesAvailable ? "" : "badge--warn"}">${state.sourcesAvailable ? `${state.sources.length} 个` : "JS 引擎不可用"}</span></div>
-            <div class="cfg-body" id="sources-body">${sourcesBodyHTML()}</div>
-          </section>
-
-          <section class="card cfg-card settings-section" id="settings-about">
-            <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.1.3")}</span></div>
-            <div class="cfg-body">
-              <div class="about-list">
-                <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.3")}</b></div>
-                <div class="about-row"><span>数据目录</span><b>${esc(state.settingsPaths?.data_dir || "—")}</b></div>
-                <div class="about-row"><span>歌单根目录</span><b>${esc(state.settingsPaths?.downloads_root || "—")}</b></div>
-                <div class="about-row"><span>单曲目录</span><b>${esc(state.settingsPaths?.default_song_dir || "—")}</b></div>
-                <div class="about-row"><span>自定义源引擎</span><b>${state.settingsMeta?.features?.lxsource ? "QuickJS 可用" : "不可用"}</b></div>
-              </div>
-              <div class="theme-seg" role="group" aria-label="主题" style="margin-top:12px">
-                <button type="button" data-theme-mode="light" aria-pressed="false">${icon("sun")}日间</button>
-                <button type="button" data-theme-mode="dark" aria-pressed="false">${icon("moon")}夜间</button>
-                <button type="button" data-theme-mode="auto" aria-pressed="false">${icon("auto")}自动</button>
-              </div>
-              <div class="settings-note" style="margin-top:10px">${icon("shield")}<span>单用户模式。所有平台凭证保存在 NAS 的 data/credentials 下，前端不会读取完整 Cookie。</span></div>
-            </div>
-          </section>
-        </div>
+      <div class="settings-detail">
+        ${sectionHTML(activeSection)}
       </div>
     </div>
-
   `;
   dirty = false;
+}
+
+function sectionHTML(key) {
+  if (key === "accounts") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-accounts">
+        <div class="cfg-head"><span class="cfg-ico">${icon("lock")}</span><div class="cfg-title"><h2>账号与安全</h2><p>平台登录状态、应用密码与会话</p></div></div>
+        <div class="cfg-body" id="accounts-body">${accountBodyHTML()}</div>
+        <div class="cfg-body" style="border-top:1px solid var(--line);padding-top:10px">
+          <form class="pw-form" id="password-form" autocomplete="off">
+            <div class="form-field"><label class="form-label" for="pw-old">当前密码</label><input class="input" id="pw-old" type="password" autocomplete="current-password" required></div>
+            <div class="form-field"><label class="form-label" for="pw-new">新密码</label><input class="input" id="pw-new" type="password" autocomplete="new-password" required></div>
+            <div class="form-field"><label class="form-label" for="pw-confirm">确认新密码</label><input class="input" id="pw-confirm" type="password" autocomplete="new-password" required></div>
+            <button class="btn btn-ghost btn-sm" type="submit">修改密码</button>
+          </form>
+          <p class="form-hint" style="margin-top:6px">修改应用密码会刷新当前会话，平台账号不受影响。</p>
+        </div>
+      </section>`;
+  }
+  if (key === "download") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-download">
+        <div class="cfg-head"><span class="cfg-ico">${icon("download")}</span><div class="cfg-title"><h2>下载</h2><p>渠道、并发与额度冷却 · 两个平台共用</p></div><span class="badge">双平台</span></div>
+        <div class="cfg-body">
+          <div class="channel-grid" role="radiogroup" aria-label="下载渠道">
+            ${channelTile("both", "两者都用", "官方优先，失败回退下载源", !cfg("download.channel") || cfg("download.channel") === "both", "推荐")}
+            ${channelTile("official", "只用官方", "只走账号，消耗每日额度", cfg("download.channel") === "official")}
+            ${channelTile("source", "只用下载源", "不占额度，无需登录", cfg("download.channel") === "source")}
+          </div>
+          ${numberRow("download.max_concurrent", "最大并发下载数", "两个平台各自按这个数量并行下载", 1, 20)}
+          ${numberRow("download.retry_interval_seconds", "限额冷却后重试（秒）", "官方额度用尽后等待这么久再试", 60, 864000)}
+          ${switchRow("download.prefer_mp3", "优先 MP3，避免 OGG", "个别播放器不支持 .ogg 时开启")}
+          <div class="cfg-row"><div class="cfg-label"><b>自动音质顺序</b><small>账号当前可用的最高音质</small></div><div class="quality-line"><span class="badge badge--master">MASTER</span><span class="arrow">›</span><span class="badge badge--hi">FLAC</span><span class="arrow">›</span><span class="badge">OGG 640</span><span class="arrow">›</span><span class="badge">MP3 320</span></div></div>
+        </div>
+      </section>`;
+  }
+  if (key === "notify") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-notify">
+        <div class="cfg-head"><span class="cfg-ico">${icon("bell")}</span><div class="cfg-title"><h2>通知</h2><p>歌单批次结束后只发一条汇总，不逐首推送</p></div><button class="btn btn-ghost btn-sm" type="button" data-settings-action="test-notify">${icon("send")}发送测试</button></div>
+        <div class="cfg-body">
+          ${notifyChannel("webhook", "Webhook", "通用 JSON 回调", [["notification.webhook.url", "URL", "https://example.com/webhook"]])}
+          ${notifyChannel("bark", "Bark", "iOS 推送", [["notification.bark.server_url", "Server", "https://api.day.app"], ["notification.bark.device_key", "Device Key", "device_key"]])}
+          ${notifyChannel("wecom", "企业微信机器人", "群机器人 Webhook", [["notification.wecom.webhook_url", "Webhook", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"]])}
+          ${notifyChannel("telegram", "Telegram", "Bot Token + Chat ID", [["notification.telegram.bot_token", "Bot Token", "123456:ABC…"], ["notification.telegram.chat_id", "Chat ID", "@channel 或数字 ID"], ["notification.telegram.proxy", "代理", "http://192.168.1.2:7890"], ["notification.telegram.api_base", "API 地址", "可留空，使用官方"]])}
+          <div class="settings-note">${icon("info")}<span>密钥回显为 ******；保存时原样传回会保留旧值，改动后输入新值即可。</span></div>
+        </div>
+      </section>`;
+  }
+  if (key === "location") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-location">
+        <div class="cfg-head"><span class="cfg-ico">${icon("folder")}</span><div class="cfg-title"><h2>保存位置</h2><p>下载文件落到 NAS 的哪里</p></div><span class="badge badge--gold">${state.settingsPaths?.downloads_root ? "已读取" : "未读取"}</span></div>
+        <div class="cfg-body">
+          ${pathRow("download.default_dir", "单曲 / 搜索目录", "不属于任何歌单的下载放这里")}
+          ${pathRow("download.downloads_root", "歌单根目录", "监控歌单的新歌放这里")}
+          ${switchRow("download.playlist_subfolder", "歌单按名称建子文件夹", "关闭后平铺到根目录")}
+          ${switchRow("download.playlist_date_folder", "默认按日期建子目录", "新歌放进 YYYY-MM-DD 子目录")}
+          <div class="mini-switch-row" aria-label="写入元数据">
+            <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_tags" ${bool("download.write_tags", true) ? "checked" : ""}><span class="track"></span></label>写入标签</span>
+            <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_cover" ${bool("download.write_cover", true) ? "checked" : ""}><span class="track"></span></label>写入封面</span>
+            <span class="mini-switch"><label class="switch switch--sm"><input type="checkbox" data-config-path="download.write_lyrics" ${bool("download.write_lyrics", true) ? "checked" : ""}><span class="track"></span></label>下载歌词</span>
+          </div>
+        </div>
+      </section>`;
+  }
+  if (key === "meta") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-meta">
+        <div class="cfg-head"><span class="cfg-ico">${icon("tag")}</span><div class="cfg-title"><h2>标签与歌词</h2><p>下载完成后自动写入</p></div></div>
+        <div class="cfg-body">
+          ${switchRow("download.lyric_include_normal", "普通歌词", "平台提供的主歌词")}
+          ${switchRow("download.lyric_include_trans", "翻译歌词", "存在翻译时一并写入")}
+          ${switchRow("download.lyric_include_qrc", "逐字歌词", "仅 QQ 音乐提供")}
+          ${switchRow("download.lyric_write_tag", "歌词写入音频标签", "随文件携带")}
+          ${switchRow("download.lyric_write_lrc", "生成 .lrc 文件", "放在音频同目录")}
+        </div>
+      </section>`;
+  }
+  if (key === "monitor") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-monitor">
+        <div class="cfg-head"><span class="cfg-ico">${icon("radar")}</span><div class="cfg-title"><h2>歌单监控</h2><p>后台轮询与批次汇总</p></div><button class="btn btn-ghost btn-sm" type="button" data-settings-action="check-now">${icon("refresh")}立即检查</button></div>
+        <div class="cfg-body">
+          ${numberRow("monitor.check_interval_seconds", "检查间隔（秒）", "最低 60 秒；QQ 与网易云共用", 60, 86400)}
+          ${numberRow("monitor.settle_timeout_seconds", "批次结算超时（秒）", "超时后即使仍有任务也会汇总", 60, 86400)}
+          ${numberRow("monitor.report_max_songs", "汇总最多列出的歌名", "失败歌名最多 8 条，此值限制统计上限", 1, 500)}
+        </div>
+      </section>`;
+  }
+  if (key === "sources") {
+    return `
+      <section class="card cfg-card settings-section" id="settings-sources">
+        <div class="cfg-head"><span class="cfg-ico">${icon("link")}</span><div class="cfg-title"><h2>下载源</h2><p>洛雪 LX 源 · 越靠上越优先</p></div><span class="badge ${state.sourcesAvailable ? "" : "badge--warn"}">${state.sourcesAvailable ? `${state.sources.length} 个` : "JS 引擎不可用"}</span></div>
+        <div class="cfg-body" id="sources-body">${sourcesBodyHTML()}</div>
+      </section>`;
+  }
+  return `
+    <section class="card cfg-card settings-section" id="settings-about">
+      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.1.4")}</span></div>
+      <div class="cfg-body">
+        <div class="about-list">
+          <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.4")}</b></div>
+          <div class="about-row"><span>数据目录</span><b>${esc(state.settingsPaths?.data_dir || "—")}</b></div>
+          <div class="about-row"><span>歌单根目录</span><b>${esc(state.settingsPaths?.downloads_root || "—")}</b></div>
+          <div class="about-row"><span>单曲目录</span><b>${esc(state.settingsPaths?.default_song_dir || "—")}</b></div>
+          <div class="about-row"><span>自定义源引擎</span><b>${state.settingsMeta?.features?.lxsource ? "QuickJS 可用" : "不可用"}</b></div>
+        </div>
+        <div class="theme-seg" role="group" aria-label="主题" style="margin-top:12px">
+          <button type="button" data-theme-mode="light" aria-pressed="false">${icon("sun")}日间</button>
+          <button type="button" data-theme-mode="dark" aria-pressed="false">${icon("moon")}夜间</button>
+          <button type="button" data-theme-mode="auto" aria-pressed="false">${icon("auto")}自动</button>
+        </div>
+        <div class="settings-note" style="margin-top:10px">${icon("shield")}<span>单用户模式。所有平台凭证保存在 NAS 的 data/credentials 下，前端不会读取完整 Cookie。</span></div>
+      </div>
+    </section>`;
 }
 
 function iconFor(key) {
@@ -399,7 +433,6 @@ async function resetSettings() {
     toast(data.message || "配置已恢复默认", "success");
     await refreshSettings();
     paint();
-    setTimeout(() => scrollToSection("download"), 80);
   } catch (err) {
     toast(err.message, "error");
   }
@@ -569,19 +602,21 @@ function openSourceTest(id) {
   });
 }
 
-function scrollToSection(key) {
-  const node = document.getElementById(`settings-${key}`);
-  if (node) {
-    node.scrollIntoView({ behavior: "smooth", block: "start" });
-    node.classList.add("is-highlight");
-    setTimeout(() => node.classList.remove("is-highlight"), 900);
-  }
-}
-
 async function onClick(event) {
-  const scroll = event.target.closest("[data-scroll-section]");
-  if (scroll) {
-    scrollToSection(scroll.dataset.scrollSection);
+  const section = event.target.closest("[data-settings-section]");
+  if (section) {
+    const key = section.dataset.settingsSection;
+    if (!key || key === activeSection) return;
+    if (dirty) {
+      const ok = await confirmDialog({
+        title: "放弃未保存的修改？",
+        message: "切换设置目录会丢失当前页面尚未保存的修改。",
+        confirmText: "继续切换",
+      });
+      if (!ok) return;
+      dirty = false;
+    }
+    go("settings", { section: key });
     return;
   }
   const action = event.target.closest("[data-settings-action]");

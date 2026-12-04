@@ -55,6 +55,7 @@ class Recommender:
         platforms = [platform] if platform else list(self.providers.providers)
         seeds_by_platform = await self._seeds(platforms)
         candidates: dict[tuple[str, str], dict[str, Any]] = {}
+        daily_by_platform: dict[str, dict[str, Track]] = {name: {} for name in platforms}
 
         def add(platform_name: str, track: Track, score: float, reason: str) -> None:
             if not track.id or not track.name:
@@ -88,6 +89,8 @@ class Recommender:
                 daily = []
             for rank, track in enumerate(daily):
                 add(name, track, 2.0 + max(0.0, 1.0 - rank / 40), "每日推荐")
+                if track.id and track.name:
+                    daily_by_platform[name][track.id] = track
 
             seeds = seeds_by_platform.get(name, [])[:SEED_LIMIT]
             semaphore = asyncio.Semaphore(3)
@@ -138,6 +141,37 @@ class Recommender:
                 dedup[key] = entry
         items = sorted(dedup.values(), key=lambda e: (-e["score"], e["track"].name))
         items = items[:limit]
+
+        playlists: list[dict[str, Any]] = []
+        for name in platforms:
+            daily_tracks = list(daily_by_platform.get(name, {}).values())
+            if not daily_tracks:
+                continue
+            task_map = await self.tasks.map_by_keys(name, [t.id for t in daily_tracks])
+            public_tracks = []
+            new_count = 0
+            for track in daily_tracks:
+                status = str((task_map.get(track.id) or {}).get("status") or "")
+                local = bool(index and index.find(track.display_name))
+                if local:
+                    status = "local_exists"
+                if not local and status not in ("queued", "downloading", "completed", "local_exists"):
+                    new_count += 1
+                public_tracks.append({**track.to_public(), "status": status, "local": local})
+            playlists.append(
+                {
+                    "id": f"{name}-daily",
+                    "platform": name,
+                    "platform_name": self.providers.platform_name(name),
+                    "title": "每日推荐",
+                    "subtitle": self.providers.platform_name(name),
+                    "cover": daily_tracks[0].cover_url,
+                    "track_count": len(public_tracks),
+                    "new_count": new_count,
+                    "tracks": public_tracks,
+                }
+            )
+
         return {
             "items": [
                 {
@@ -149,6 +183,7 @@ class Recommender:
                 }
                 for entry in items
             ],
+            "playlists": playlists,
             "generated_at": int(time.time()),
             "seed_count": sum(len(v) for v in seeds_by_platform.values()),
             "platforms": platforms,
