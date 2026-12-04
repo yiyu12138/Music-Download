@@ -159,6 +159,25 @@ async def test_monitor_queues_missing_but_skips_present(env, tmp_path):
     assert [call[0] for call in downloader.calls] == ["b"]
 
 
+async def test_monitor_trusts_existing_task_file_over_stale_index(env, tmp_path):
+    monitor, provider, playlists, tasks, batches, notifier, downloader = env
+    row = await playlists.upsert("qq", "203", "我喜欢")
+    await playlists.set_monitored(row["id"], True)
+    lib = tmp_path / "empty-lib"
+    lib.mkdir()
+    await playlists.update_settings(row["id"], download_dir=str(lib))
+
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    existing = elsewhere / "旧歌 - 歌手.flac"
+    existing.write_bytes(b"fake")
+    task_id = await tasks.create(platform="qq", track_id="a", song_name="旧歌 - 歌手")
+    await tasks.set_status(task_id, "completed", file_path=str(existing), file_size=4)
+
+    await monitor.tick()
+    assert [call[0] for call in downloader.calls] == ["b"]
+
+
 async def test_monitor_failure_does_not_kill_loop(env):
     monitor, provider, playlists, tasks, batches, notifier, _ = env
     row = await playlists.upsert("qq", "201", "我喜欢")

@@ -1,7 +1,10 @@
 FROM python:3.12-slim AS builder
 
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
 ENV PIP_DEFAULT_TIMEOUT=120 \
-    PIP_RETRIES=10
+    PIP_RETRIES=10 \
+    PIP_INDEX_URL=${PIP_INDEX_URL}
 
 WORKDIR /build
 COPY pyproject.toml README.md ./

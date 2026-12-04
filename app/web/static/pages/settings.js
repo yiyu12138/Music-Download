@@ -190,10 +190,10 @@ function paint(settingsError = null) {
           </section>
 
           <section class="card cfg-card settings-section" id="settings-about">
-            <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.1.2")}</span></div>
+            <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.1.3")}</span></div>
             <div class="cfg-body">
               <div class="about-list">
-                <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.2")}</b></div>
+                <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.3")}</b></div>
                 <div class="about-row"><span>数据目录</span><b>${esc(state.settingsPaths?.data_dir || "—")}</b></div>
                 <div class="about-row"><span>歌单根目录</span><b>${esc(state.settingsPaths?.downloads_root || "—")}</b></div>
                 <div class="about-row"><span>单曲目录</span><b>${esc(state.settingsPaths?.default_song_dir || "—")}</b></div>

@@ -157,6 +157,11 @@ class Downloader:
             kwargs["proxy"] = proxy
         self._http = httpx.AsyncClient(**kwargs)
         self.resize(self.config.get("download.max_concurrent", 3))
+        queued = await self.tasks.list(status="queued", limit=5000)
+        for task in queued:
+            await self.queue.put(int(task["id"]))
+        if queued:
+            logger.info("恢复 %s 个排队任务", len(queued))
 
     async def stop(self) -> None:
         self._closing = True
@@ -374,7 +379,13 @@ class Downloader:
 
         os.makedirs(target_dir, exist_ok=True)
         try:
-            info, error = await self._resolve_link(platform, task)
+            info, error = await asyncio.wait_for(self._resolve_link(platform, task), timeout=90)
+        except TimeoutError:
+            message = "解析下载链接超时（平台无响应）"
+            await self.tasks.set_status(task_id, "failed", error=message)
+            self.publish_task(task_id, "failed", error=message)
+            logger.warning("下载失败 %s：%s", task["song_name"], message)
+            return
         except LoginRequired as exc:
             await self.tasks.set_status(task_id, "failed", error=str(exc))
             self.publish_task(task_id, "failed", error=str(exc))
@@ -428,7 +439,7 @@ class Downloader:
             except OSError:
                 pass
             size = os.path.getsize(file_path) if os.path.exists(file_path) else 0
-            self.library.invalidate(target_dir)
+            self.library.invalidate()
             await self.tasks.update(
                 task_id,
                 status="completed",
@@ -472,7 +483,9 @@ class Downloader:
 
         if channel in ("official", "both"):
             try:
-                candidate = await provider.get_download_url(task["track_id"])
+                candidate = await asyncio.wait_for(
+                    provider.get_download_url(task["track_id"]), timeout=45
+                )
                 if candidate and candidate.trial:
                     errors.append("官方仅提供试听片段")
                 elif candidate and candidate.url:
@@ -482,6 +495,9 @@ class Downloader:
             except LoginRequired as exc:
                 login_error = str(exc)
                 errors.append(str(exc))
+            except TimeoutError:
+                logger.warning("官方渠道解析超时 %s", task["song_name"])
+                errors.append("官方渠道解析超时")
             except Exception as exc:
                 logger.warning("官方渠道解析失败 %s：%s", task["song_name"], exc)
                 errors.append(f"官方渠道失败：{exc}")
@@ -497,7 +513,7 @@ class Downloader:
                 "source": "tx" if platform == "qq" else "wy",
             }
             try:
-                resolved = await self.lx.resolve(platform, music_info)
+                resolved = await asyncio.wait_for(self.lx.resolve(platform, music_info), timeout=45)
                 if resolved:
                     info = StreamInfo(
                         url=resolved["url"],
@@ -506,6 +522,9 @@ class Downloader:
                         source=resolved.get("source", "source"),
                         level=resolved.get("level", ""),
                     )
+            except TimeoutError:
+                logger.warning("下载源解析超时 %s", task["song_name"])
+                errors.append("下载源解析超时")
             except Exception as exc:
                 logger.warning("下载源解析失败 %s：%s", task["song_name"], exc)
                 errors.append(f"下载源失败：{exc}")

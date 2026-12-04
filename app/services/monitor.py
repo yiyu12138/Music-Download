@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from typing import Any
 
@@ -146,7 +147,13 @@ class MonitorService:
             status = task.get("status")
             if status in ("queued", "downloading", "waiting_for_retry", "failed", "cancelled"):
                 continue
-            force = status in ("completed", "local_exists")
+            force = False
+            if status in ("completed", "local_exists"):
+                # 索引可能因 30s 缓存/下载进行中而落后；任务记录的文件确实存在就不重下
+                path = task.get("file_path") or ""
+                if path and os.path.exists(path):
+                    continue
+                force = True
             candidates.append((track, force))
 
         if not candidates:
