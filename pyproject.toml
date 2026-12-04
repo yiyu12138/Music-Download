@@ -1,6 +1,6 @@
 [project]
 name = "music-monitor"
-version = "2.0.3"
+version = "2.0.4"
 description = "自托管音乐歌单监控下载器：QQ 音乐 + 网易云，洛雪下载源，fnOS/Docker 部署"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -41,7 +41,7 @@ packages = ["app"]
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-exclude = ["app/web", "design", "fpk", "legacy"]
+exclude = ["app/web", "design", "legacy"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

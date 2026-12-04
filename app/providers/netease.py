@@ -505,9 +505,14 @@ class NeteaseProvider:
                     title=pl.get("name", ""),
                     cover_url=(pl.get("coverImgUrl") or "").replace("http://", "https://", 1),
                     track_count=int(pl.get("trackCount", 0)),
-                    kind="collected"
-                    if (bool(pl.get("subscribed")) or str(creator.get("userId")) != str(acc.user_id))
-                    else "created",
+                    kind="favorite"
+                    if int(pl.get("specialType", 0) or 0) == 5
+                    else (
+                        "collected"
+                        if (bool(pl.get("subscribed")) or str(creator.get("userId")) != str(acc.user_id))
+                        else "created"
+                    ),
+                    is_favorites=int(pl.get("specialType", 0) or 0) == 5,
                 )
             )
         return out
@@ -603,6 +608,19 @@ class NeteaseProvider:
         except Exception as exc:
             logger.debug("获取网易云歌词失败：%s", exc)
             return Lyrics()
+
+    async def get_favorites_playlist_id(self) -> str | None:
+        try:
+            for playlist in await self.list_playlists():
+                if playlist.is_favorites:
+                    return playlist.id
+        except Exception:
+            pass
+        return None
+
+    async def add_to_favorites(self, track_id: str) -> bool:
+        res = await self.request("/song/like", {"trackId": str(track_id), "like": "true"})
+        return res.get("code") == 200
 
     async def get_similar_tracks(self, track_id: str, limit: int = 10) -> list[Track]:
         try:

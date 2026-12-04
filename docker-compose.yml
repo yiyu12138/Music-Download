@@ -7,11 +7,11 @@ services:
       - "6696:6696"
     environment:
       - TZ=Asia/Shanghai
-      - MM_DOWNLOAD_ROOT=/vol1/1000/music
+      - MM_DOWNLOAD_ROOT=/vol1/1000/Music
     volumes:
       - ./data:/data
       # 宿主机音乐库在容器内保持同一绝对路径，迁移后的配置路径无需改写
-      - /vol1/1000/music:/vol1/1000/music
+      - /vol1/1000/Music:/vol1/1000/Music
     restart: unless-stopped
     logging:
       driver: json-file

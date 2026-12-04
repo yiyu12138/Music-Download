@@ -305,7 +305,7 @@ class QQProvider:
         fav_songs = await client.user.get_fav_song(cred.encrypt_uin, num=1)
         fav_lists = await client.user.get_fav_songlist(cred.encrypt_uin, num=100)
         out: list[Playlist] = [
-            Playlist(id="201", title="我喜欢", track_count=int(fav_songs.total), kind="favorite")
+            Playlist(id="201", title="我喜欢", track_count=int(fav_songs.total), kind="favorite", is_favorites=True)
         ]
         seen = {"201"}
         for pl in created.playlists:
@@ -517,6 +517,18 @@ class QQProvider:
             ss, ms_rest = divmod(ss_ms, 1000)
             lines.append(f"[{mm:02d}:{ss:02d}.{ms_rest // 10:02d}]{text}")
         return "\n".join(lines)
+
+    async def get_favorites_playlist_id(self) -> str | None:
+        return "201"
+
+    async def add_to_favorites(self, track_id: str) -> bool:
+        client = self._require_client()
+        detail = await client.song.get_detail(track_id)
+        song = detail.track
+        ok = await client.songlist.like_song([(int(song.id), int(getattr(song, "type", 0) or 0))])
+        if ok:
+            self._playlists_cache = None
+        return bool(ok)
 
     async def get_similar_tracks(self, track_id: str, limit: int = 10) -> list[Track]:
         client = self._require_client()

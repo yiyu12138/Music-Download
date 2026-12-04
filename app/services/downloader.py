@@ -423,6 +423,10 @@ class Downloader:
         try:
             await self._stream_to_file(task, info, tmp_path)
             os.replace(tmp_path, file_path)
+            try:
+                os.chmod(file_path, 0o644)
+            except OSError:
+                pass
             size = os.path.getsize(file_path) if os.path.exists(file_path) else 0
             self.library.invalidate(target_dir)
             await self.tasks.update(

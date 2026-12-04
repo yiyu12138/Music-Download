@@ -16,7 +16,7 @@ import {
   toast,
 } from "../core.js";
 import { closeModal as closeModalCore, confirmDialog } from "../core.js";
-import { refreshMonitor, scheduleDashboardRefresh } from "../data.js";
+import { refreshMonitor, refreshTasks, scheduleDashboardRefresh } from "../data.js";
 import { openPlatformLogin } from "../platform-login.js";
 import {
   emptyBlock,
@@ -149,6 +149,7 @@ function monRow(pl) {
     <div class="mon-check"><span>上次检查</span><b>${esc(fmtRelative(pl.last_check_at))}</b></div>
     <div class="mon-date"><label class="switch"><input type="checkbox" data-mon-date="${pl.id}" ${pl.date_folder ? "checked" : ""} aria-label="${esc(pl.title)} 按日期归档"><span class="track" aria-hidden="true"></span><span class="sw-label">按日期</span></label></div>
     <div class="mon-actions">
+      <button class="icon-btn" type="button" data-mon-download title="下载整单（已有歌曲也入队）" aria-label="下载整单 ${esc(pl.title)}">${icon("download")}</button>
       <button class="icon-btn" type="button" data-mon-check title="触发一次全部巡检" aria-label="立即检查 ${esc(pl.title)}">${icon("refresh")}</button>
       <button class="icon-btn" type="button" data-mon-settings aria-label="设置 ${esc(pl.title)}">${icon("sliders")}</button>
       <button class="icon-btn" type="button" data-mon-more aria-label="取消监控 ${esc(pl.title)}">${icon("more")}</button>
@@ -185,6 +186,30 @@ async function onClick(event) {
   const id = Number(row.dataset.monId);
   const pl = (state.monitor?.playlists || []).find((p) => Number(p.id) === id);
   if (!pl) return;
+  if (event.target.closest("[data-mon-download]")) {
+    const button = event.target.closest("button");
+    const ok = await confirmDialog({
+      title: "下载整单",
+      message: `把「${pl.title}」当前 ${Number(pl.track_count || 0)} 首歌曲加入下载队列？本地已存在或已在队列中的会自动跳过。`,
+      confirmText: "开始下载",
+    });
+    if (!ok) return;
+    button.disabled = true;
+    try {
+      const data = await api(
+        `/api/playlists/${encodeURIComponent(pl.platform)}/${encodeURIComponent(pl.platform_playlist_id)}/download`,
+        { method: "POST" },
+      );
+      toast(data.message || "已加入下载队列", "success");
+      await refreshTasks().catch(() => {});
+      scheduleDashboardRefresh(300);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   if (event.target.closest("[data-mon-check]")) {
     await checkNow(event.target.closest("button"));
     return;

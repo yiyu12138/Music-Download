@@ -11,12 +11,12 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     MM_DATA_DIR=/data \
-    MM_DOWNLOAD_ROOT=/vol1/1000/music
+    MM_DOWNLOAD_ROOT=/vol1/1000/Music
 
 RUN groupadd --system --gid 1000 app \
     && useradd --system --uid 1000 --gid app --home /data --shell /usr/sbin/nologin app \
-    && mkdir -p /data /vol1/1000/music /app \
-    && chown -R app:app /data /vol1/1000/music /app
+    && mkdir -p /data /vol1/1000/Music /app \
+    && chown -R app:app /data /vol1/1000/Music /app
 
 WORKDIR /app
 COPY --from=builder /wheels /wheels

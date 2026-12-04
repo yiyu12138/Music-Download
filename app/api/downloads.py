@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -15,6 +16,7 @@ from app.context import Services
 from app.providers.base import Track
 from app.services.library import human_size
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["downloads"], dependencies=[Depends(require_auth)])
 
 
@@ -27,6 +29,10 @@ class TrackDownloadBody(BaseModel):
 
 class RemoveBody(BaseModel):
     delete_file: bool = False
+
+
+class LikeBody(BaseModel):
+    track: dict[str, Any] | None = None
 
 
 @router.get("/tasks")
@@ -148,6 +154,103 @@ async def download_track(
     if not task_id:
         return {"status": "skipped", "message": "任务已在队列中或已完成"}
     return {"status": "queued", "message": "已加入下载队列", "task_id": task_id}
+
+
+@router.post("/tracks/{platform}/{track_id}/like")
+async def like_track(
+    platform: str,
+    track_id: str,
+    body: LikeBody,
+    services: Services = Depends(get_services),
+) -> dict:
+    try:
+        provider = services.providers.get(platform)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="未知平台")
+    try:
+        ok = await provider.add_to_favorites(track_id)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"收藏失败：{exc}")
+    if not ok:
+        raise HTTPException(status_code=502, detail="平台没有确认收藏成功")
+
+    track = None
+    if body.track:
+        track = Track(
+            id=str(body.track.get("id") or track_id),
+            name=body.track.get("name", ""),
+            artists=list(body.track.get("artists") or []),
+            album=body.track.get("album", ""),
+            cover_url=body.track.get("cover", ""),
+            duration=int(body.track.get("duration") or 0),
+            year=body.track.get("year", ""),
+            track_no=int(body.track.get("track_no") or 0),
+        )
+    else:
+        try:
+            track = await provider.get_track(track_id)
+        except Exception as exc:
+            logger.warning("收藏后获取歌曲信息失败：%s", exc)
+            track = None
+
+    if not track:
+        return {
+            "status": "success",
+            "liked": True,
+            "download_status": "skipped",
+            "message": "已收藏到平台「我喜欢」；未能获取歌曲信息，未加入下载",
+        }
+
+    favorites_id = await provider.get_favorites_playlist_id()
+    row = await services.playlists.get_by_key(platform, favorites_id) if favorites_id else None
+    if row and row.get("monitored"):
+        target = row.get("download_dir") or services.library.default_playlist_dir(
+            row.get("title") or "我喜欢", favorites_id
+        )
+        playlist_mode = True
+        date_folder = bool(row.get("date_folder"))
+        title_hint = row.get("title") or "我喜欢"
+    else:
+        target = services.library.default_song_dir()
+        playlist_mode = False
+        date_folder = False
+        title_hint = ""
+
+    existing = await services.library.find(target, track.display_name)
+    if existing:
+        services.monitor.wake_now()
+        return {
+            "status": "success",
+            "liked": True,
+            "download_status": "local_exists",
+            "message": "已收藏到平台「我喜欢」；本地已存在，未重复下载",
+            "local_info": existing,
+        }
+
+    task_id = await services.downloader.enqueue(
+        platform,
+        track,
+        download_dir=target,
+        playlist_mode=playlist_mode,
+        date_folder=date_folder,
+        title_hint=title_hint,
+        playlist_id=favorites_id if playlist_mode else "",
+    )
+    services.monitor.wake_now()
+    if not task_id:
+        return {
+            "status": "success",
+            "liked": True,
+            "download_status": "exists",
+            "message": "已收藏到平台「我喜欢」；歌曲已在队列或已完成",
+        }
+    return {
+        "status": "success",
+        "liked": True,
+        "download_status": "queued",
+        "task_id": task_id,
+        "message": "已收藏到平台「我喜欢」，并加入下载队列",
+    }
 
 
 @router.get("/files/{task_id}")

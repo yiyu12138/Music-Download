@@ -79,6 +79,7 @@ TRACK：
 
 ## 5. 单曲下载 / 任务
 
+- `POST /api/tracks/{platform}/{track_id}/like` body `{track?: TRACK}` → `{status:"success",liked:true,download_status:"queued|local_exists|exists|skipped",task_id?,message}`；写入对应平台「我喜欢」，已监控时自动加入下载队列。
 - `POST /api/tracks/{platform}/{track_id}/download`
   body `{force:false, playlist_id:"", playlist_name:"", track:{...可选，列表里的 TRACK}}`
   → `{status:"queued|skipped|local_exists", message, task_id?}`

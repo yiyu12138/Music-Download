@@ -1,6 +1,6 @@
 # Music Monitor v2 · 后端架构设计
 
-> 目标：在保留 v1.3.10 全部能力的前提下，修掉交接文档第 6 节的全部 P0/P1，做成可维护、可测试、可部署（Docker + fnOS fpk）的单体应用。
+> 目标：在保留 v1.3.10 全部能力的前提下，修掉交接文档第 6 节的全部 P0/P1，做成可维护、可测试、可用 Docker 部署的单体应用。
 > 版本基线：v2.0.0；Python 3.12；FastAPI；SQLite(WAL)；无前端构建步骤。
 
 ## 1. 设计原则
@@ -61,7 +61,6 @@ app/
   web/                     # 选定方向的静态前端（index.html + css/js/svg）
   migrate.py               # 旧 data/*.json → SQLite（dry-run/幂等）
 tests/
-fpk/                       # fnOS 打包工程（manifest/build.sh/cmd/main）
 docker/                    # Dockerfile/docker-compose
 docs/
 ```
@@ -379,7 +378,6 @@ event: log           data: {seq, ts, level, message}
 ## 16. 部署
 
 - **Docker**：多阶段构建；非 root `app` 用户；`HEALTHCHECK` 打 `/api/healthz`；日志轮转（json-file max-size）；`docker-compose.yml` 挂载 `./data` 与音乐目录；端口 6696。
-- **fnOS fpk**：`fpk/manifest`、`fpk/cmd/main`（生命周期走 appcenter-cli）、`fpk/build.sh`（fnpack + 飞牛 python312）；启动注入 `MM_DATA_DIR/MM_DOWNLOAD_ROOT`；安装向导创建/纠正目录权限 755。
 - 依赖：`pyproject.toml` + `uv.lock`；`ruff` + `pytest`；启动自检缺依赖直接给出中文提示。
 
 ## 17. 测试计划（对应交接验收）
