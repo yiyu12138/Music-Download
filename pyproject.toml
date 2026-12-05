@@ -1,6 +1,6 @@
 [project]
 name = "music-monitor"
-version = "2.5.3"
+version = "2.5.4"
 description = "自托管音乐歌单监控下载器：QQ 音乐 + 网易云，洛雪下载源，fnOS/Docker 部署"
 readme = "README.md"
 requires-python = ">=3.12"

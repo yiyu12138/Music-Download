@@ -79,6 +79,10 @@ def create_app(base_dir: Path | None = None) -> FastAPI:
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
+        # 前端没有构建步骤：每次部署后浏览器必须重新验证，否则会继续跑旧 JS
+        path = request.url.path
+        if path == "/" or path.startswith("/static") or path.startswith("/app/music-monitor"):
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "same-origin")
