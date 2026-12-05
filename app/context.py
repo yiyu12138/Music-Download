@@ -20,6 +20,7 @@ from app.services.cleanup import DailyCleanup
 from app.services.downloader import Downloader
 from app.services.library import Library
 from app.services.lxsource import SourceManager
+from app.services.metadata import MetadataService
 from app.services.monitor import MonitorService
 from app.services.notifier import Notifier
 from app.services.recommend import Recommender
@@ -45,6 +46,7 @@ class Services:
     downloader: Downloader
     monitor: MonitorService
     recommender: Recommender
+    metadata: MetadataService
     supervisor: Supervisor
     bus: EventBus
 
@@ -97,6 +99,9 @@ async def build_services(data_dir: Path) -> Services:
     recommender = Recommender(
         config=config, db=db, providers=providers, tasks=tasks, library=library
     )
+    metadata = MetadataService(
+        config=config, db=db, tasks=tasks, providers=providers, library=library
+    )
     services = Services(
         data_dir=data_dir,
         config=config,
@@ -114,6 +119,7 @@ async def build_services(data_dir: Path) -> Services:
         downloader=downloader,
         monitor=monitor,
         recommender=recommender,
+        metadata=metadata,
         supervisor=supervisor,
         bus=bus,
     )
@@ -137,7 +143,7 @@ async def start_services(services: Services) -> None:
     await services.downloader.start()
     services.supervisor.register(
         "cleanup.daily",
-        DailyCleanup(services.db, services.tasks, services.data_dir).tick,
+        DailyCleanup(services.db, services.tasks, services.data_dir, services.metadata).tick,
         3600,
     )
     services.supervisor.start_all()

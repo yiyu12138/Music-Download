@@ -24,6 +24,17 @@ export async function refreshAccounts() {
   return state.accounts;
 }
 
+export async function refreshMetadataAudit() {
+  const data = await api("/api/metadata/audit");
+  state.metadataAudit = data;
+  state.metadataIssues = {};
+  for (const item of data.issues || []) {
+    state.metadataIssues[item.path] = item;
+  }
+  emit("metadata", data);
+  return data;
+}
+
 export async function refreshDashboard() {
   const data = await api("/api/dashboard");
   state.dashboard = data;

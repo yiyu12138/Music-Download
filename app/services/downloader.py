@@ -484,6 +484,7 @@ class Downloader:
             return
 
         await self._write_metadata(task, file_path)
+        await self._audit_metadata(file_path)
         if not task.get("batch_id") and not task.get("playlist_mode"):
             self._notify_bg(self.notifier.download_complete(task["song_name"], info.quality, size, os.path.dirname(file_path)))
 
@@ -669,6 +670,17 @@ class Downloader:
                 await write_cover_sidecar_async(file_path)
         except Exception as exc:
             logger.warning("写入标签/歌词失败 %s：%s", task["song_name"], exc)
+
+    async def _audit_metadata(self, file_path: str) -> None:
+        try:
+            from app.services.metadata import issues_for_file, save_audit_row
+
+            issues = await asyncio.to_thread(issues_for_file, file_path)
+            await save_audit_row(self.db, file_path, issues)
+            if issues:
+                logger.warning("元数据不完整 %s：%s", os.path.basename(file_path), issues)
+        except Exception as exc:
+            logger.debug("元数据审计失败 %s：%s", file_path, exc)
 
     async def _notify_login_expired(self, platform: str, message: str) -> None:
         key = f"notify.login_expired.{platform}"

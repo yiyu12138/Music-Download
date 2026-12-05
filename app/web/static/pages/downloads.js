@@ -2,15 +2,17 @@
 
 import {
   api,
+  closeModal,
   esc,
   events,
   fmtCountdown,
   icon,
+  openModal,
   state,
   toast,
 } from "../core.js";
 import { confirmDialog } from "../core.js";
-import { refreshTasks, taskCountsDerived } from "../data.js";
+import { refreshMetadataAudit, refreshTasks, taskCountsDerived } from "../data.js";
 import {
   emptyBlock,
   errorBlock,
@@ -45,11 +47,20 @@ export async function render(root) {
   } catch (err) {
     loadError = err;
   }
+  try {
+    await refreshMetadataAudit();
+  } catch {
+    /* 元数据审计失败不阻塞下载页 */
+  }
   // 没有进行中的任务时直接展示「全部」，避免下载完成后进来只看到空队列
   const counts = state.taskCounts || {};
   const running = Number(counts.queued || 0) + Number(counts.downloading || 0) + Number(counts.waiting || 0);
   statusFilter = running > 0 ? "active" : "all";
   paint();
+  if (state.openMetadataAudit) {
+    state.openMetadataAudit = false;
+    setTimeout(() => openMetadataAudit(), 250);
+  }
   clickHandler = (event) => onClick(event);
   inputHandler = (event) => onInput(event);
   root.addEventListener("click", clickHandler);
@@ -102,7 +113,7 @@ function paint() {
       eyebrow: `Downloads <span class="cn">下载任务</span>`,
       title: "下载<em>任务</em>",
       sub: `<b>${counts.active}</b> 首进行中 · <b>${counts.waiting}</b> 首等待重试 · 已入库 <b>${counts.completed}</b> 首 · 失败 <b>${counts.failed}</b> 首`,
-      actions: `<button class="btn btn-ghost" type="button" data-action="retry-failed" ${counts.failed ? "" : "disabled"}>${icon("refresh")}重试全部失败</button><button class="btn btn-ghost" type="button" data-action="clear-finished">${icon("trash")}清理已完成</button>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="metadata-audit">${icon("tag")}${Number(state.metadataAudit?.count || 0) ? `元数据 ${Number(state.metadataAudit.count)}` : "元数据检查"}</button><button class="btn btn-ghost" type="button" data-action="retry-failed" ${counts.failed ? "" : "disabled"}>${icon("refresh")}重试全部失败</button><button class="btn btn-ghost" type="button" data-action="clear-finished">${icon("trash")}清理已完成</button>`,
     })}
     <div class="card card--flush queue-strip" style="margin-top:14px">
       <div class="qs"><div class="k"><span class="beacon beacon--gold"></span>并发下载</div><div class="v gold">${state.taskCounts.downloading || 0}<small>/ 队列</small></div><div class="slots"><i class="on"></i><i class="on"></i><i></i></div></div>
@@ -124,6 +135,161 @@ function paint() {
     <div class="card card--flush" style="margin-top:10px" id="task-list"></div>
     <div class="dl-foot" style="border:0;padding-left:0;padding-right:0"><span class="status status--ok"><span class="dot"></span>SSE 实时推送</span><span class="mono-inline">断线后自动以 ?since= 补齐</span><span class="right mono-inline" id="sse-status">${state.sse.connected ? "SSE 已连接" : "SSE 连接中"}</span></div>`;
   paintList();
+}
+
+
+function metaIssueHTML(issue) {
+  const labels = (issue.labels || []).map((label) => `<span class="badge badge--warn">${esc(label)}</span>`).join("");
+  return `<div class="meta-issue">
+    <div class="meta-issue-main">
+      <b>${esc(issue.title || "未命名")}</b>
+      <span>${esc(issue.artist || "")}</span>
+      <p class="meta-path">${esc(issue.path || "")}</p>
+      <div class="meta-tags">${labels || `<span class="badge badge--warn">需要处理</span>`}</div>
+    </div>
+    <div class="meta-issue-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-meta-refresh="${esc(issue.path)}">刷新</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-meta-edit="${esc(issue.path)}">编辑</button>
+    </div>
+  </div>`;
+}
+
+async function openMetadataAudit() {
+  let data = state.metadataAudit;
+  if (!data) {
+    try {
+      data = await refreshMetadataAudit();
+    } catch (err) {
+      toast(err.message, "error");
+      return;
+    }
+  }
+  const issues = data?.issues || [];
+  if (!issues.length) {
+    toast("元数据都正常，没有需要处理的歌曲", "success");
+    return;
+  }
+  openModal({
+    title: "元数据检查",
+    subtitle: `${issues.length} 首需要处理`,
+    width: "680px",
+    body: `<div class="meta-list">${issues.map(metaIssueHTML).join("")}</div>`,
+    footer: `<button class="btn btn-ghost" type="button" data-meta-refresh-all>${icon("refresh")}刷新全部异常</button>`,
+    onMount: (card) => {
+      card.addEventListener("click", async (event) => {
+        const edit = event.target.closest("[data-meta-edit]");
+        if (edit) {
+          openMetadataEditor(edit.dataset.metaEdit);
+          return;
+        }
+        const refresh = event.target.closest("[data-meta-refresh]");
+        if (refresh) {
+          await refreshMetadataPath(refresh.dataset.metaRefresh, refresh);
+          return;
+        }
+        if (event.target.closest("[data-meta-refresh-all]")) {
+          await refreshAllMetadata(event.target.closest("[data-meta-refresh-all]"));
+        }
+      });
+    },
+  });
+}
+
+function openMetadataEditor(path) {
+  const issue = (state.metadataAudit?.issues || []).find((item) => item.path === path) || {};
+  const fields = issue.fields || {};
+  openModal({
+    title: "编辑元数据",
+    subtitle: issue.title || path,
+    width: "560px",
+    body: `
+      <div class="meta-form">
+        <label class="form-label">专辑<input class="input" id="meta-album" value="${esc(fields.album || "")}" autocomplete="off"></label>
+        <label class="form-label">专辑艺人<input class="input" id="meta-albumartist" value="${esc(fields.albumartist || "")}" autocomplete="off"></label>
+        <div class="meta-form-row">
+          <label class="form-label">发行日期<input class="input" id="meta-date" value="${esc(fields.date || "")}" placeholder="2015-07-17" autocomplete="off"></label>
+          <label class="form-label">曲目号<input class="input" id="meta-track" value="${esc(fields.tracknumber || "")}" autocomplete="off"></label>
+          <label class="form-label">总曲目<input class="input" id="meta-tracktotal" value="${esc(fields.tracktotal || "")}" autocomplete="off"></label>
+        </div>
+        <label class="form-label">封面 URL<input class="input" id="meta-cover" value="${esc(fields.cover_url || "")}" placeholder="留空保留当前封面" autocomplete="off"></label>
+        <div class="settings-note">${icon("info")}<span>留空字段会清除原值；封面 URL 会下载并写入音频、同名 jpg（如果开启）。</span></div>
+      </div>`,
+    footer: `<button class="btn btn-ghost" type="button" data-modal-close>取消</button><button class="btn btn-primary" type="button" data-meta-save>${icon("check")}保存</button>`,
+    onMount: (card) => {
+      card.querySelector("[data-meta-save]")?.addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          const data = await api("/api/metadata/file", {
+            method: "PATCH",
+            body: {
+              path,
+              album: card.querySelector("#meta-album")?.value || "",
+              albumartist: card.querySelector("#meta-albumartist")?.value || "",
+              date: card.querySelector("#meta-date")?.value || "",
+              tracknumber: card.querySelector("#meta-track")?.value || "",
+              tracktotal: card.querySelector("#meta-tracktotal")?.value || "",
+              cover_url: card.querySelector("#meta-cover")?.value || "",
+            },
+          });
+          toast(data.status === "ok" ? "元数据已保存" : "已保存，但仍有字段需要处理", data.status === "ok" ? "success" : "warn", 6000);
+          closeModal();
+          await refreshMetadataAudit().catch(() => {});
+          await refreshTasks();
+          paint();
+          if (Number(state.metadataAudit?.count || 0)) setTimeout(() => openMetadataAudit(), 300);
+        } catch (err) {
+          toast(err.message, "error");
+          button.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+async function refreshMetadataPath(path, button) {
+  button.disabled = true;
+  try {
+    const data = await api("/api/metadata/refresh", { method: "POST", body: { paths: [path] } });
+    const item = (data.results || [])[0] || {};
+    toast(item.message || (item.status === "ok" ? "元数据已刷新" : "需要手动处理"), item.status === "ok" ? "success" : "warn", 6000);
+    closeModal();
+    await refreshMetadataAudit().catch(() => {});
+    await refreshTasks();
+    paint();
+    if (Number(state.metadataAudit?.count || 0)) setTimeout(() => openMetadataAudit(), 300);
+  } catch (err) {
+    toast(err.message, "error");
+    button.disabled = false;
+  }
+}
+
+async function refreshAllMetadata(button) {
+  const paths = (state.metadataAudit?.issues || []).map((item) => item.path);
+  if (!paths.length) {
+    toast("没有需要刷新的歌曲", "success");
+    return;
+  }
+  button.disabled = true;
+  const old = button.innerHTML;
+  button.innerHTML = `${icon("refresh")}刷新中…`;
+  try {
+    const data = await api("/api/metadata/refresh", { method: "POST", body: { paths } });
+    toast(
+      `刷新 ${data.count || 0} 首：成功 ${data.ok || 0}，需手动 ${data.needs_manual || 0}，失败 ${data.failed || 0}`,
+      data.failed ? "warn" : "success",
+      8000,
+    );
+    closeModal();
+    await refreshMetadataAudit().catch(() => {});
+    await refreshTasks();
+    paint();
+    if (Number(state.metadataAudit?.count || 0)) setTimeout(() => openMetadataAudit(), 300);
+  } catch (err) {
+    toast(err.message, "error");
+    button.disabled = false;
+    button.innerHTML = old;
+  }
 }
 
 function tabCount(key, counts) {
@@ -178,6 +344,10 @@ async function onClick(event) {
     paintList();
     return;
   }
+  if (event.target.closest('[data-action="metadata-audit"]')) {
+    await openMetadataAudit();
+    return;
+  }
   if (event.target.closest('[data-action="retry-failed"]')) {
     const button = event.target.closest("button");
     button.disabled = true;
@@ -215,6 +385,31 @@ async function onClick(event) {
     const task = (state.tasks || []).find((t) => Number(t.id) === id);
     if (!task) return;
     const kind = action.dataset.taskAction;
+    if (kind === "refresh-metadata") {
+      const path = action.dataset.taskPath || task.file_path;
+      if (!path) {
+        toast("这条任务没有文件路径", "error");
+        return;
+      }
+      action.disabled = true;
+      try {
+        const data = await api("/api/metadata/refresh", { method: "POST", body: { paths: [path] } });
+        const item = (data.results || [])[0] || {};
+        toast(
+          item.message || (item.status === "ok" ? "元数据已刷新" : "需要手动处理"),
+          item.status === "ok" ? "success" : "warn",
+          6000,
+        );
+        await refreshMetadataAudit().catch(() => {});
+        await refreshTasks();
+        paint();
+        if (item.status === "needs_manual") setTimeout(() => openMetadataAudit(), 350);
+      } catch (err) {
+        toast(err.message, "error");
+        action.disabled = false;
+      }
+      return;
+    }
     if (kind === "remove") {
       const ok = await confirmDialog({
         title: "移除任务",

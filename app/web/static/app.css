@@ -2252,3 +2252,28 @@ html[data-theme="light"] .log-terminal { background: #1a1611; }
 
 .anchor-link { color: var(--text-2); }
 .anchor-link .ic { opacity: .85; }
+
+/* ---------- 元数据检查 ---------- */
+.meta-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 58vh; overflow-y: auto; padding-right: 2px;
+}
+.meta-issue {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface);
+}
+.meta-issue-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.meta-issue-main b { font-size: 13px; }
+.meta-issue-main > span { font-size: 11px; color: var(--muted); }
+.meta-path { margin: 2px 0 0; font-family: var(--font-mono); font-size: 9px; color: var(--faint); word-break: break-all; }
+.meta-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.meta-issue-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.meta-form { display: flex; flex-direction: column; gap: 10px; }
+.meta-form-row { display: grid; grid-template-columns: 1.4fr .8fr .8fr; gap: 8px; }
+@media (max-width: 640px) {
+  .meta-issue { flex-direction: column; }
+  .meta-issue-actions { align-self: flex-end; }
+  .meta-form-row { grid-template-columns: 1fr 1fr; }
+  .meta-form-row .form-label:first-child { grid-column: 1 / -1; }
+}

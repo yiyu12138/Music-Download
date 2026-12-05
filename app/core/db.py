@@ -103,6 +103,13 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status_updated ON download_tasks(status, up
 CREATE INDEX IF NOT EXISTS idx_tasks_batch ON download_tasks(batch_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_created ON download_tasks(created_at DESC);
 
+CREATE TABLE IF NOT EXISTS metadata_audit (
+  path TEXT PRIMARY KEY,
+  issues TEXT NOT NULL,
+  checked_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_metadata_audit_checked ON metadata_audit(checked_at);
+
 CREATE TABLE IF NOT EXISTS notification_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   batch_id TEXT,

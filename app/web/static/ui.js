@@ -10,6 +10,7 @@ import {
   icon,
   platformBadge,
   platformName,
+  state,
   statusMeta,
   statusTag,
   now,
@@ -104,6 +105,7 @@ export function taskRow(task, { actions = true } = {}) {
       ${["queued", "downloading"].includes(task.status) ? `<button class="icon-btn danger" type="button" data-task-action="cancel" data-task-id="${task.id}" aria-label="取消 ${esc(name)}">${icon("x")}</button>` : ""}
       ${["failed", "cancelled", "waiting_for_retry"].includes(task.status) ? `<button class="icon-btn" type="button" data-task-action="retry" data-task-id="${task.id}" aria-label="重试 ${esc(name)}">${icon("refresh")}</button>` : ""}
       ${task.file_url ? `<a class="icon-btn" href="${esc(withBase(task.file_url))}" download aria-label="下载文件 ${esc(name)}">${icon("download-file")}</a>` : ""}
+      ${task.file_path && ["completed", "local_exists"].includes(task.status) ? `<button class="icon-btn" type="button" data-task-action="refresh-metadata" data-task-id="${task.id}" data-task-path="${esc(task.file_path)}" aria-label="刷新元数据 ${esc(name)}">${icon("tag")}</button>` : ""}
       ${["completed", "local_exists", "failed", "cancelled"].includes(task.status) ? `<button class="icon-btn" type="button" data-task-action="remove" data-task-id="${task.id}" aria-label="移除任务 ${esc(name)}">${icon("trash")}</button>` : ""}
     `
     : "";
@@ -112,7 +114,7 @@ export function taskRow(task, { actions = true } = {}) {
       <span class="dl-state">${active ? `<span class="mini-spinner" aria-hidden="true"></span>` : `<span class="beacon beacon--${meta.tone === "ok" ? "ok" : meta.tone === "bad" ? "bad" : meta.tone === "wait" ? "warn" : "muted"}" aria-hidden="true"></span>`}</span>
       ${cover}
       <div class="dl-main">
-        <div class="dl-title"><b>${esc(name)}</b><span>${esc(artist)}</span></div>
+        <div class="dl-title"><b>${esc(name)}</b><span>${esc(artist)}</span>${state.metadataIssues?.[task.file_path] ? `<span class="badge badge--warn">元数据</span>` : ""}</div>
         <div class="dl-meta">${metaLine}</div>
         ${error ? `<div class="dl-error">${icon("alert")}<span>${esc(error)}</span></div>` : ""}
       </div>

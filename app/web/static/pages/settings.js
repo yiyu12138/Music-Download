@@ -221,6 +221,13 @@ function sectionHTML(key) {
           ${numberRow("monitor.settle_timeout_seconds", "批次结算超时（秒）", "超时后即使仍有任务也会汇总", 60, 86400)}
           ${numberRow("monitor.report_max_songs", "汇总最多列出的歌名", "失败歌名最多 8 条，此值限制统计上限", 1, 500)}
         </div>
+      </section>
+      <section class="card cfg-card settings-section" id="settings-metadata">
+        <div class="cfg-head"><span class="cfg-ico">${icon("tag")}</span><div class="cfg-title"><h2>元数据维护</h2><p>专辑、封面、日期、曲目号缺失检查</p></div><span class="badge badge--warn">维护</span></div>
+        <div class="cfg-body">
+          <div class="settings-note">${icon("info")}<span>检查全库标签与封面；异常可以单首刷新，或手动修改专辑、专辑艺人、日期、曲目号和封面 URL。</span></div>
+          <button class="btn btn-ghost" type="button" data-settings-action="metadata-audit">${icon("tag")}打开元数据检查</button>
+        </div>
       </section>`;
   }
   if (key === "sources") {
@@ -232,7 +239,7 @@ function sectionHTML(key) {
   }
   return `
     <section class="card cfg-card settings-section" id="settings-about">
-      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.4.1")}</span></div>
+      <div class="cfg-head"><span class="cfg-ico">${icon("info")}</span><div class="cfg-title"><h2>关于</h2><p>版本、路径与主题</p></div><span class="badge">${esc(state.settingsMeta?.version || "v2.5.3")}</span></div>
       <div class="cfg-body">
         <div class="about-list">
           <div class="about-row"><span>版本</span><b>${esc(state.settingsMeta?.version || "2.1.5")}</b></div>
